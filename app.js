@@ -1,0 +1,408 @@
+/* Íslenska with Queen: app logic. Content lives in data.js, drawings in art.js. */
+{
+/* ---------- Course structure ---------- */
+const WORDS=[];for(const d in DECKS)DECKS[d].forEach(([is,en,alt])=>WORDS.push({id:is,is,en,alt,deck:d}));
+const UNITS=Object.keys(DECKS).map((d,ui)=>{const ws=WORDS.filter(w=>w.deck===d),n=Math.ceil(ws.length/5),lessons=[];
+ for(let i=0;i<n;i++)lessons.push({id:"u"+ui+"l"+i,ui,li:i,words:ws.filter((_,j)=>Math.floor(j*n/ws.length)===i)});
+ lessons.push({id:"u"+ui+"r",ui,li:n,words:ws,review:true});
+ return{name:d,sub:SUBS[d],ws,lessons,basic:BASIC.includes(d),chestAt:Math.max(1,Math.ceil(n/2))}});
+const LESSONS=UNITS.flatMap(u=>u.lessons),REG=LESSONS.filter(l=>!l.review);
+const PRAISE=["Frábært, Queen!","Vel gert, Queen!","Rétt!","Flott!","Æðislegt!","Yas, Queen!","Royal answer.","Long live the Queen!"];
+const OOPS=["Not quite, Queen","Oops!","Close, but no crown"];
+const PROUD=["Queen is proud of you, Queen.","Queen bows to the Queen.","An absolutely royal performance.","The crown fits."];
+const STAR=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z"/></svg>`;
+const CHECK=`<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const LOCK=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const PLAY=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="currentColor"/></svg>`;
+const SPK=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>`;
+const SNAIL=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h15a4 4 0 0 0 4-4V9"/><circle cx="11" cy="12" r="6"/><path d="M11 12a2 2 0 1 1 2 2"/><path d="M19 5l1 4M23 6l-3 3"/></svg>`;
+const HEART=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z" fill="#dc1e35"/></svg>`;
+const FLAME=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 2c.6 3.6 5.5 6 5.5 11.3A5.5 5.5 0 0 1 6.5 13.5C6.5 10.4 8.6 9 9 6.5c1.6 1.2 2.6 3 2.6 5 1.3-1.4 1.6-5 .4-9.5z" fill="currentColor"/></svg>`;
+const PLAYB=`<svg class="ic" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>`,PAUSE=`<svg class="ic" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>`;
+
+/* ---------- Saved state ---------- */
+const DAY=864e5,INT=[0,1,2,4,8,16,32];
+const dstr=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+const pd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const today=()=>dstr(new Date()),yday=()=>dstr(new Date(Date.now()-DAY));
+const mkey=(d=new Date())=>d.getFullYear()+"-"+(d.getMonth()+1);
+let S={cards:{},streak:0,last:"",xp:0,dayXp:0,xpDay:"",goal:50,done:{},rev:0,mute:false,days:[],best:0,
+ gems:0,freezes:0,frozen:[],lost:null,boostUntil:0,combo:0,comboBest:0,q:null,mq:{},mbadges:[],stats:{},ach:{},legend:{},chests:{},storyDone:{},radioDone:{},owned:{},outfit:{top:"red",crown:"gold"},joined:today()};
+try{const j=localStorage.getItem("isl-v1");if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
+const save=()=>{try{localStorage.setItem("isl-v1",JSON.stringify(S))}catch(e){}};
+const st=w=>S.cards[w.id]||{box:0,due:0};
+const seen=w=>{const c=st(w);return c.seen||c.box>0||c.due>0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const norm=s=>s.toLowerCase().replace(/[?!.,…¿¡]/g,"").replace(/\s+/g," ").trim();
+const bare=s=>norm(s).replace(/þ/g,"th").replace(/ð/g,"d").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"");
+const sv=k=>S.stats[k]||0,inc=(k,n=1)=>{S.stats[k]=sv(k)+n};
+const dayXp=()=>S.xpDay===today()?S.dayXp:0;
+const boostOn=()=>Date.now()<S.boostUntil;
+function addXp(n){if(boostOn())n*=2;if(S.xpDay!==today()){S.xpDay=today();S.dayXp=0}S.dayXp+=n;S.xp+=n;return n}
+function practised(){const t=today();if(!S.days.includes(t))S.days.push(t);if(S.last===t)return;S.streak=S.last===yday()?S.streak+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
+const curStreak=()=>S.last===today()||S.last===yday()?S.streak:0;
+function grade(w,good){const c=S.cards[w.id]=st(w);c.box=good?Math.min(c.box+1,INT.length-1):0;c.due=Date.now()+INT[c.box]*DAY-36e5;c.seen=1;practised();save()}
+const unlocked=l=>{const i=LESSONS.indexOf(l);return i===0||!!S.done[LESSONS[i-1].id]};
+
+/* placement (first ever run) and migration to this version */
+if(!S.placed){UNITS.filter(u=>u.basic).forEach(u=>u.lessons.forEach(l=>{S.done[l.id]=Math.max(S.done[l.id]||0,3);l.words.forEach(w=>{const c=S.cards[w.id]=st(w);c.seen=1;if(c.box<2){c.box=2;c.due=Date.now()}})}));S.placed=1;save()}
+const FIRST3=!S.v3;
+if(FIRST3){UNITS.forEach(u=>{const r=u.lessons[u.lessons.length-1];if(u.lessons.filter(l=>!l.review).every(l=>S.done[l.id]))S.done[r.id]=S.done[r.id]||1});S.v3=1;save()}
+
+/* ---------- Audio ---------- */
+let voice=null;function findVoice(){try{voice=speechSynthesis.getVoices().find(v=>/^is/i.test(v.lang))||null}catch(e){}}
+try{findVoice();speechSynthesis.onvoiceschanged=findVoice}catch(e){}
+const hsh=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+const afile=(t,v)=>"audio/"+hsh(v?v+"|"+t:t)+".mp3";
+const AUD={};let lastSay="",lastAt=0,lastSlow=false;
+function speak(t,slow,v){try{const f=afile(t,v),a=AUD[f]||(AUD[f]=new Audio(f));for(const k in AUD)if(AUD[k]!==a)AUD[k].pause();a.playbackRate=slow?.7:1;a.preservesPitch=true;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{if(!v)tts(t,slow)});return a}catch(e){if(!v)tts(t,slow);return null}}
+function tts(t,slow){try{if(!voice)return;const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang=voice.lang;u.rate=slow?.55:.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const sayBtn=(t,slow,v)=>`<button class="say" data-say="${esc(t)}"${v?` data-v="${v}"`:""} aria-label="Hear it" title="Hear it (tap twice for slow)">${SPK}</button>${slow?`<button class="say say2" data-slow="${esc(t)}"${v?` data-v="${v}"`:""} aria-label="Hear it slowly" title="Slowly">${SNAIL}</button>`:""}`;
+let ac;function beep(ok,big){if(S.mute)return;try{ac=ac||new AudioContext();const t=ac.currentTime;(big?[523,659,784,1047]:ok?[660,990]:[260,200]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.11;o.type=ok?"sine":"triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.22,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.22);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.24)})}catch(e){}}
+
+/* Tap-a-word hints */
+const tapText=(t,on=true)=>t.split(/(\s+)/).map(tok=>{if(!tok.trim())return tok;const k=tok.toLowerCase().replace(/[?!.,:]/g,"");return on&&DICT[k]?`<button class="tw" data-tw="${esc(k)}">${esc(tok)}</button>`:esc(tok)}).join("");
+function showTip(b){const tip=document.getElementById("tip");tip.textContent=DICT[b.dataset.tw]||"";const r=b.getBoundingClientRect();tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";tip.style.top=(r.bottom+8)+"px"}
+const hideTip=()=>{const t=document.getElementById("tip");if(t)t.hidden=true};
+
+/* ---------- Pop-ups (rewards, quests, achievements) ---------- */
+const POPS=[];let MACT={};const modal=document.getElementById("modal");
+function pop(o,now){if(now)POPS.unshift(o);else POPS.push(o);showPop()}
+function showPop(){if(L||SP||!modal.hidden||!POPS.length)return;const o=POPS.shift();MACT=o.on||{};
+ modal.innerHTML=`<div class="mdl ${o.cls||""}" role="dialog" aria-modal="true">${o.art?`<div class="mart">${o.art}</div>`:""}<h3>${o.title}</h3>${o.body?`<p>${o.body}</p>`:""}${o.extra||""}<div class="mbtns">${(o.btns||[["ok","Nice!","pri"]]).map(([id,l,c])=>`<button class="${c||""}" data-mb="${id}">${l}</button>`).join("")}</div></div>`;
+ modal.hidden=false;if(o.sound)beep(true,true);const f=modal.querySelector("button");if(f)f.focus()}
+modal.addEventListener("click",e=>{const b=e.target.closest("[data-mb]");if(!b){if(e.target===modal&&!MACT.lock){modal.hidden=true;setTimeout(showPop,120)}return}const f=MACT[b.dataset.mb];modal.hidden=true;if(f)f();setTimeout(showPop,150)});
+
+/* ---------- Gems, boosts, chests ---------- */
+function giveBoost(min){S.boostUntil=Math.max(Date.now(),S.boostUntil)+min*6e4}
+function rollReward(){const r=Math.random();if(r<.22&&S.freezes<2){S.freezes++;return{art:FREEZE,txt:"A streak freeze!"}}if(r<.42){giveBoost(15);return{art:BOLT,txt:"15 minutes of double XP!"}}const g=20+Math.floor(Math.random()*7)*5;S.gems+=g;return{art:GEM,txt:`${g} gems!`}}
+function openChest(id,why){S.chests[id]=1;inc("chests");const r=rollReward();save();
+ pop({art:CHEST(true),cls:"chestpop",title:why||"Treasure chest!",body:`Inside: <b>${r.txt}</b>`,sound:true},true);checkAch();render()}
+
+/* ---------- Streak freeze & repair ---------- */
+const between=(a,b)=>Math.round((pd(b)-pd(a))/DAY);
+function settle(){if(S.settled===today()||!S.last||S.last===today()||S.last===yday()){S.settled=today();return}
+ const missed=[];const d=pd(S.last);d.setDate(d.getDate()+1);while(dstr(d)!==today()&&d<pd(today())){missed.push(dstr(d));d.setDate(d.getDate()+1)}
+ if(S.streak>0&&missed.length){if(missed.length<=S.freezes){S.freezes-=missed.length;S.frozen.push(...missed);inc("freezesUsed",missed.length);S.last=missed[missed.length-1];
+   pop({art:FREEZE,title:"Streak freeze used!",body:`You missed ${missed.length===1?"a day":missed.length+" days"}, but your ${S.streak}-day streak is safe. ${S.freezes?`You have ${S.freezes} freeze left.`:"Grab another one in the shop."}`})}
+  else{S.lost={n:S.streak,at:today()};S.streak=0;S.freezes=0}}
+ S.settled=today();save()}
+const canRepair=()=>S.lost&&between(S.lost.at,today())<=2&&S.lost.n>1;
+const freeRepair=()=>S.freeRepair!==mkey();
+function repair(){if(!canRepair())return;const free=freeRepair();if(!free&&S.gems<350){toast("You need 350 gems");return}
+ if(free)S.freeRepair=mkey();else{S.gems-=350;inc("spent",350)}
+ const n=S.lost.n;if(S.last===today())S.streak=n+1;else{S.streak=n;S.last=yday()}S.best=Math.max(S.best,S.streak);S.lost=null;save();
+ pop({art:`<span class="bigflame">${FLAME}</span>`,title:"Streak repaired!",body:`Your ${S.streak}-day streak is back, Queen.`,sound:true},true);checkAch();render()}
+function lostPop(){if(!canRepair()||S.lostSeen===today())return;S.lostSeen=today();save();
+ pop({art:`<span class="bigflame cold">${FLAME}</span>`,title:`Your ${S.lost.n}-day streak ended`,body:`Even queens miss a day. You can repair it for the next couple of days.`,btns:[["fix",freeRepair()?"Repair for free (1 a month)":`Repair for 350 ${GEM}`,"pri"],["no","Not now",""]],on:{fix:repair}})}
+
+/* ---------- Quests ---------- */
+const QPOOL=[{id:"combo",t:n=>`Get ${n} in a row`,n:[10,15,20],ev:"combo",max:1},{id:"lessons",t:n=>`Complete ${n} lessons`,n:[2,3],ev:"lesson"},{id:"perfect",t:n=>`Finish ${n} perfect lesson${n>1?"s":""}`,n:[1,2],ev:"perfect"},{id:"listen",t:n=>`Get ${n} listening answers right`,n:[5,10],ev:"listen"},{id:"review",t:n=>`Review ${n} flashcards`,n:[10,20],ev:"review"},{id:"story",t:()=>"Finish a story",n:[1],ev:"story"},{id:"radio",t:()=>"Listen to a radio episode",n:[1],ev:"radio"}];
+const QXP={id:"xp",t:n=>`Earn ${n} XP`,n:[30,50,80],ev:"xp"};
+const QDEF=id=>id==="xp"?QXP:QPOOL.find(q=>q.id===id);
+function rng(seed){let a=hsh(seed)>>>0||1;a=parseInt(hsh(seed),16);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MQ_GOAL=30;
+const MBADGE=["Þorri","Bolludagur","Góa","Páskar","Lundi","Miðnætursól","Þjóðhátíð","Menningarnótt","Réttir","Fyrsti vetrardagur","Myrkur","Jólakötturinn"];
+const MCOL=["#3b5bdb","#e8590c","#2b8a3e","#f08c00","#212529","#f59f00","#c2255c","#7048e8","#5c940d","#a0522d","#364fc7","#dc1e35"];
+function quests(){if(!S.q||S.q.day!==today()){const r=rng(today());const pool=QPOOL.slice().sort(()=>r()-.5).slice(0,2);S.q={day:today(),bonus:false,list:[QXP,...pool].map((q,i)=>({id:q.id,n:q.n[Math.floor(r()*q.n.length)],p:0,done:false,gem:[10,15,20][i]}))};save()}return S.q}
+function ev(type,n=1){const q=quests();let changed=false;
+ for(const it of q.list){const d=QDEF(it.id);if(!d||d.ev!==type||it.done)continue;it.p=d.max?Math.max(it.p,n):it.p+n;changed=true;
+  if(it.p>=it.n){it.done=true;it.p=it.n;S.gems+=it.gem;inc("quests");const mk=mkey();S.mq[mk]=(S.mq[mk]||0)+1;
+   pop({art:GEM,title:"Daily quest complete!",body:`${esc(d.t(it.n))}: <b>+${it.gem} gems</b>`,sound:true});
+   if(S.mq[mk]===MQ_GOAL&&!S.mbadges.some(b=>b.m===mk)){const mi=new Date().getMonth();S.mbadges.push({m:mk,name:MBADGE[mi],i:mi});S.gems+=100;
+    pop({art:BADGE(MCOL[mi],"scroll",0),title:`Monthly badge: ${MBADGE[mi]}!`,body:`${MQ_GOAL} daily quests this month. <b>+100 gems</b>. It's on your profile now.`,sound:true})}}}
+ if(changed&&!q.bonus&&q.list.every(i=>i.done)){q.bonus=true;const r=rollReward();pop({art:CHEST(true),cls:"chestpop",title:"All daily quests done!",body:`Bonus chest: <b>${r.txt}</b>`,sound:true})}
+ if(changed)save()}
+
+/* ---------- Achievements ---------- */
+const ACH=[
+ {id:"fire",name:"Wildfire",ic:"flame",c:"#ff7a1a",d:n=>`Reach a ${n}-day streak`,lv:[3,7,14,30,100],v:()=>Math.max(S.best||0,curStreak())},
+ {id:"sage",name:"Sage",ic:"bolt",c:"#f5b400",d:n=>`Earn ${n} XP`,lv:[250,1000,3000,10000],v:()=>S.xp},
+ {id:"scholar",name:"Scholar",ic:"book",c:"#02529c",d:n=>`Learn ${n} words`,lv:[100,200,300],v:()=>WORDS.filter(seen).length},
+ {id:"sharp",name:"Sharpshooter",ic:"target",c:"#dc1e35",d:n=>`Finish ${n} perfect lessons`,lv:[1,10,25,50],v:()=>sv("perfect")},
+ {id:"combo",name:"Combo Queen",ic:"combo",c:"#1c9be6",d:n=>`Get ${n} in a row`,lv:[10,25,50,100],v:()=>S.comboBest||0},
+ {id:"legend",name:"Legendary",ic:"crown",c:"#d9a200",d:n=>`Pass ${n} Legendary lessons`,lv:[1,5,15],v:()=>sv("legend")},
+ {id:"units",name:"Conqueror",ic:"trophy",c:"#7048e8",d:n=>`Pass ${n} unit reviews`,lv:[10,15,UNITS.length],v:()=>UNITS.filter((u,i)=>S.done["u"+i+"r"]).length},
+ {id:"books",name:"Bookworm",ic:"book",c:"#2b8a3e",d:n=>`Finish ${n} stories`,lv:[1,4,STORIES.length],v:()=>Object.keys(S.storyDone).length},
+ {id:"radio",name:"Radio star",ic:"radio",c:"#c2255c",d:n=>`Listen to ${n} radio episodes`,lv:[1,RADIO.length],v:()=>Object.keys(S.radioDone).length},
+ {id:"quests",name:"Quest Queen",ic:"scroll",c:"#e8590c",d:n=>`Complete ${n} daily quests`,lv:[10,50,150],v:()=>sv("quests")},
+ {id:"chests",name:"Treasure hunter",ic:"chest",c:"#a0522d",d:n=>`Open ${n} treasure chests`,lv:[1,10,25],v:()=>sv("chests")},
+ {id:"spend",name:"Big spender",ic:"gem",c:"#ff4b6e",d:n=>`Spend ${n} gems`,lv:[200,1000,3000],v:()=>sv("spent")},
+ {id:"owl",name:"Night owl",ic:"moon",c:"#364fc7",d:()=>"Finish a lesson after 10pm",lv:[1],v:()=>sv("night")},
+ {id:"bird",name:"Early bird",ic:"sun",c:"#f08c00",d:()=>"Finish a lesson before 8am",lv:[1],v:()=>sv("early")}];
+function checkAch(silent){for(const a of ACH){const v=a.v(),lvl=a.lv.filter(x=>v>=x).length,had=S.ach[a.id]||0;if(lvl>had){S.ach[a.id]=lvl;const g=25*(lvl-had);S.gems+=g;
+ if(!silent)pop({art:BADGE(a.c,a.ic,a.lv.length>1?lvl:0),title:`Achievement unlocked: ${a.name}`,body:`${esc(a.d(a.lv[lvl-1]))}. <b>+${g} gems</b>`,sound:true})}}save()}
+
+/* ---------- Score ---------- */
+function score(){const done=REG.filter(l=>S.done[l.id]).length,strong=WORDS.filter(w=>st(w).box>=2).length,leg=Object.keys(S.legend).length;return Math.round(130*(.6*done/REG.length+.3*strong/WORDS.length+.1*leg/REG.length))}
+const scoreLabel=n=>n<20?"Getting started":n<45?"Elementary":n<75?"Intermediate":n<100?"Upper intermediate":"Advanced";
+
+/* ---------- Header ---------- */
+function hud(){hStreak.textContent=curStreak();hXp.textContent=S.xp;hGems.textContent=S.gems;
+ const b=document.getElementById("hBoost");if(boostOn()){b.hidden=false;b.textContent="2× "+Math.ceil((S.boostUntil-Date.now())/6e4)+"m"}else b.hidden=true;
+ streakBtn.classList.toggle("frz",S.freezes>0);
+ mute.innerHTML=S.mute?`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`:SPK}
+let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)}
+const app=document.getElementById("app");
+
+/* ---------- Learn path ---------- */
+let basicsOpen=false;
+app.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("basics"))basicsOpen=e.target.open},true);
+function learn(){
+ const nxt=LESSONS.find(l=>!S.done[l.id]),dx=dayXp(),h=new Date().getHours(),hi=h<12?"Góðan daginn":h<18?"Halló":"Gott kvöld",q=pick(DECKS["Silly sentences"].concat(DECKS["Silly sentences 2"],DECKS["Royal business"].slice(4)));
+ const unitHTML=(u,ui)=>{const regs=u.lessons.filter(l=>!l.review),dn=u.lessons.filter(l=>S.done[l.id]).length,gold=regs.every(l=>S.legend[l.id]),num=u.basic?"Basics "+(ui+1):"Unit "+(ui-BASIC.length+1);
+  const nodes=[];u.lessons.forEach((l,li)=>{if(li===u.chestAt){const cid="c"+ui,ok=!!S.done[u.lessons[li-1].id],op=S.chests[cid];nodes.push(`<button class="chestn${op?" open":""}" data-c="${cid}"${!ok||op?" disabled":""} aria-label="Treasure chest${op?", opened":ok?"":", locked"}">${CHEST(op)}</button>`)}
+   const d=S.done[l.id],cur=l===nxt,lk=!unlocked(l),lg=S.legend[l.id];
+   nodes.push(`${cur?`<span class="go-tag">Start</span>`:""}<button class="node${cur?" cur":""}${lg?" gold":""}${l.review?" rev":""}" data-l="${l.id}"${lk?" disabled":""} aria-label="${esc(u.name)} ${l.review?"unit review":"lesson "+(li+1)}${lg?", legendary":d?", done":lk?", locked":""}">${lg?CROWNI:l.review?TROPHY:d?CHECK:lk?LOCK:PLAY}</button>${d&&!l.review?`<span class="stars">${[1,2,3].map(k=>STAR.replace('class="ic"',`class="ic${k<=d?" on":""}"`)).join("")}</span>`:l.review?`<span class="nlab">Unit review</span>`:""}`)});
+  return`<section class="unit"><div class="uh u${ui%3}${gold?" ugold":""}"><div><small>${num}${gold?" · Legendary":""}</small><h2>${esc(u.name)}</h2><p>${esc(u.sub)}</p>${!u.basic&&!unlocked(u.lessons[0])?`<button class="jump" data-j="${ui}">Jump here?</button>`:""}</div><b>${dn} / ${u.lessons.length}</b></div><div class="path">${nodes.map((n,i)=>`<div class="stop" style="--x:${Math.round(Math.sin((i+ui*2)*1.1)*72)}px">${n}</div>`).join("")}</div></section>`};
+ const bt=nxt?`${Object.keys(S.done).length?"Continue":"Start"}: ${UNITS[nxt.ui].name}, ${nxt.review?"unit review":"lesson "+(nxt.li+1)}`:"Practise a random lesson";
+ const ql=quests().list,qd=ql.filter(x=>x.done).length;
+ app.innerHTML=`<section class="hero"><svg class="bgm" viewBox="0 0 600 100" preserveAspectRatio="none"><path d="M0 100V70l60-30 40 20 70-45 50 35 60-20 50 30 80-50 60 35 70-20 60 30v45z" fill="#fff"/></svg><div class="hin">${AV}<div><h1>${hi}, Queen!</h1><p class="quip">Queen says: “${esc(q[0])}” <span>${esc(q[1])}</span></p><p>Daily goal: ${S.goal} XP</p><div class="goal"><i style="width:${Math.min(100,dx/S.goal*100)}%"></i></div><small>${dx} / ${S.goal} XP today${dx>=S.goal?" · goal reached!":""}</small><button data-l="${(nxt||pick(REG)).id}">${esc(bt)}</button></div></div></section>
+ <a class="qstrip" href="#quests"><span>Daily quests</span><b>${qd} / 3 done</b><i style="--p:${qd/3*100}%"></i></a>`+
+ `<details class="basics"${basicsOpen?" open":""}><summary>Basics: tested out (${BASIC.length} units, tap to practise)</summary>${UNITS.filter(u=>u.basic).map(unitHTML).join("")}</details>`+UNITS.map((u,ui)=>u.basic?"":unitHTML(u,ui)).join("")+`<p class="note">Progress is saved on this device.</p>`;
+}
+function lessonMenu(l){const u=UNITS[l.ui];
+ if(l.review)return pop({art:`<span class="bigic">${TROPHY}</span>`,title:`${esc(u.name)}: unit review`,body:"Practise every word from this unit again.",btns:[["go","Start review (+20 XP)","pri"],["x","Cancel",""]],on:{go:()=>startLesson(l.id,"review")}},true);
+ pop({art:`<span class="bigic${S.legend[l.id]?" gold":""}">${S.legend[l.id]?CROWNI:CHECK}</span>`,title:`${esc(u.name)}, lesson ${l.li+1}`,body:S.legend[l.id]?"This lesson is Legendary. Practise it any time.":"Practise again, or go Legendary: all typing and listening, no hints, 3 mistakes allowed. Pass it and the lesson turns gold.",
+  btns:[["p","Practise again (+10 XP)",""],...(S.legend[l.id]?[]:[["lg",`Go Legendary (+40 XP)`,"goldb"]]),["x","Cancel",""]],on:{p:()=>startLesson(l.id,"lesson"),lg:()=>startLesson(l.id,"legend")}},true)}
+
+/* ---------- Lessons ---------- */
+let L=null,SP=null;const LIVES=3,JQ=12;
+function opts(w){const o=[w,...shuffle(WORDS.filter(x=>x.deck===w.deck&&x!==w)).slice(0,3)];for(const x of shuffle(WORDS))if(o.length<4&&!o.includes(x))o.push(x);return shuffle(o)}
+const toks=s=>s.replace(/[?!.,]/g,"").split(" ");
+function bank(w){const t=toks(w.is),tn=t.map(norm),ex=[...new Set(WORDS.filter(x=>x!==w&&x.is.includes(" ")).flatMap(x=>toks(x.is)))].filter(x=>!tn.includes(norm(x)));return shuffle([...t,...shuffle(ex).slice(0,4)])}
+const multi=w=>w.is.includes(" ");
+function withIntros(order){const out=[],intro=new Set;for(const s of order){for(const w of s.ws||[s.w])if(!seen(w)&&!intro.has(w)){intro.add(w);out.push({t:"intro",w})}out.push(s)}return out}
+function matchStep(ws,pool){const mw=[...ws].slice(0,4);for(const w of[...shuffle(pool),...shuffle(WORDS)])if(mw.length<4&&!mw.includes(w))mw.push(w);return{t:"match",ws:mw}}
+function makeSteps(l,mode){
+ const prev=REG.slice(0,REG.indexOf(l)).flatMap(x=>x.words);
+ if(mode==="legend"){const ex=[];l.words.forEach(w=>shuffle(multi(w)?["build","type","listen"]:["type","listen","type"]).slice(0,2).forEach(t=>ex.push({t,w})));shuffle(prev).slice(0,2).forEach(w=>ex.push({t:multi(w)?"type":"listen",w}));return shuffle(ex)}
+ if(mode==="review"){const ws=shuffle(l.words).slice(0,12),ex=ws.map(w=>({t:pick(multi(w)?["build","type","listen","mcIs"]:["type","listen","mcEn","mcIs"]),w})),o=shuffle(ex);o.splice(5,0,matchStep(shuffle(l.words).slice(0,4),l.words));return withIntros(o)}
+ const ex=[];l.words.forEach(w=>shuffle(multi(w)?["build","type","build","listen","mcIs"]:["type","listen","listen","mcEn","mcIs"]).slice(0,2).forEach(t=>ex.push({t,w})));
+ shuffle(prev).slice(0,3).forEach(w=>ex.push({t:multi(w)?pick(["build","type"]):"type",w}));
+ const order=shuffle(ex);order.splice(Math.min(4,order.length),0,matchStep(l.words,[...prev,...UNITS[l.ui].ws]));return withIntros(order)}
+function begin(o){L=Object.assign({i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),maxCombo:0},o);L.total=L.steps.length;hideTip();prep();render();window.scrollTo(0,0)}
+function startLesson(id,mode){const l=LESSONS.find(x=>x.id===id);if(!l||!unlocked(l))return;mode=mode||(l.review?"review":"lesson");begin({l,mode,steps:makeSteps(l,mode),test:mode==="legend",hints:mode!=="legend"})}
+function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]&&!l.review).flatMap(l=>l.words));if(!pool.length)return;const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:multi(w)?pick(["build","type","listen"]):pick(["type","listen","mcEn"]),w})}begin({l:{ui},mode:"jump",jump:ui,steps,test:true,hints:false})}
+function prep(){const s=L.steps[L.i];Object.assign(L,{sel:null,checked:false,res:null,typed:"",note:"",built:[],cmsg:""});
+ if(s.t==="mcIs"||s.t==="mcEn")s.o=opts(s.w);
+ if(s.t==="build")s.b=bank(s.w);
+ if(s.t==="match")L.m={L:shuffle(s.ws),R:shuffle(s.ws),a:null,b:null,done:new Set,bad:null};
+ if(s.t==="intro"){S.cards[s.w.id]=st(s.w);S.cards[s.w.id].seen=1;save();if(!S.mute)speak(s.w.is)}
+ if(s.t==="mcIs"&&!S.mute)speak(s.w.is);if(s.t==="listen")speak(s.w.is)}
+const P=(txt,say)=>`<div class="sayrow">${AV}<div class="bub${say?" two":""}">${say?sayBtn(say,L&&L.hints):""}${txt}</div></div>`;
+const MODEL={lesson:"",review:"Unit review",legend:"Legendary",jump:"Jump test"};
+function lessonView(){
+ if(L.fail){const isJ=L.mode==="jump";app.innerHTML=`<div class="lesson"><div class="center">${AV}<h2>Not this time, Queen</h2><p>${isJ?`That was more than ${LIVES} mistakes, so ${esc(UNITS[L.jump].name)} stays locked for now.`:`Legendary allows ${LIVES} mistakes. So close!`} Try again whenever you like.</p><button class="pri" ${isJ?`data-j="${L.jump}"`:`data-lg="${L.l.id}"`}>Try again</button><button id="home">Back to the path</button></div></div>`;return}
+ if(L.fin){const f=L.fin,tm=`${Math.floor(f.sec/60)}:${String(f.sec%60).padStart(2,"0")}`;
+  app.innerHTML=`<div class="lesson"><div class="center">${f.mode==="legend"?`<span class="bigic gold">${CROWNI}</span>`:AV}<h2>${f.mode==="jump"?"You jumped ahead!":f.mode==="legend"?"Legendary!":f.mode==="review"?"Unit review complete!":f.perfect?"Perfect lesson!":"Lesson complete!"}</h2><p>${f.mode==="jump"?`${esc(UNITS[L.jump].name)} is unlocked. Big brain energy, Queen. `:f.mode==="legend"?"That lesson is gold now. ":""}${f.goal?"You reached your daily goal. ":""}${pick(PROUD)}</p>
+  <div class="tiles"><div class="stat"><b>+${f.xp}</b><span>XP${f.boost?" (2× boost)":""}</span></div><div class="stat"><b>+${f.gems}</b><span>gems</span></div><div class="stat"><b>${f.acc}%</b><span>accuracy</span></div><div class="stat"><b>${tm}</b><span>time</span></div></div>
+  ${f.cb?`<p class="cbx">${FLAME} Combo bonus: +${f.cb} XP for ${f.maxCombo} in a row</p>`:""}<button class="pri" id="home" style="min-width:240px">Continue</button></div></div>`;return}
+ const s=L.steps[L.i];let body="",ready=false;const tag=MODEL[L.mode]&&L.i===0?`<p class="jt">${MODEL[L.mode]}${L.test?`: ${LIVES} mistakes allowed${L.mode==="legend"?", no hints":""}`:""}</p>`:"";
+ if(s.t==="intro"){body=`<p class="kind">New word</p>${P(`<b class="big">${multi(s.w)?tapText(s.w.is):esc(s.w.is)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<p class="note" style="text-align:start">Say it out loud a couple of times, then continue.</p>`}
+ else if(s.o){const toIs=s.t==="mcEn";body=`${tag}<p class="kind">${toIs?"Which one means this?":"What does this mean?"}</p>${P(`<b class="big">${toIs?esc(s.w.en):tapText(s.w.is,L.hints)}</b>`,toIs?"":s.w.is)}<div class="opts">${s.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===s.w?" right":""}${L.checked&&L.sel===i&&o!==s.w?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(toIs?o.is:o.en)}</button>`).join("")}</div>`;ready=L.sel!==null}
+ else if(s.t==="type"||s.t==="listen"){body=tag+(s.t==="listen"?`<p class="kind">Type what you hear</p><div class="lis">${AV}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Write this in Icelandic</p>${P(`<b class="big">${esc(s.w.en)}</b>`)}`)+`<form id="tf"><input type="text" id="ti" value="${esc(L.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in Icelandic" aria-label="Your answer"${L.checked?" disabled":""}></form><div class="keys">${["á","é","í","ó","ú","ý","æ","ö","þ","ð"].map(k=>`<button data-k="${k}"${L.checked?" disabled":""}>${k}</button>`).join("")}</div>`;ready=!!L.typed.trim()}
+ else if(s.t==="build"){body=`${tag}<p class="kind">Translate this sentence</p>${P(`<b class="big">${esc(s.w.en)}</b>`)}<div class="ansline">${L.built.map((bi,k)=>`<button class="tile" data-u="${k}"${L.checked?" disabled":""}>${esc(s.b[bi])}</button>`).join("")}</div><div class="bank">${s.b.map((t,bi)=>{const u=L.built.includes(bi);return`<button class="tile${u?" used":""}" data-b="${bi}"${u||L.checked?" disabled":""}>${esc(t)}</button>`}).join("")}</div>`;ready=L.built.length>0}
+ else{const m=L.m,col=side=>(side==="L"?m.L:m.R).map((w,i)=>{const d=m.done.has(w),sl=(side==="L"?m.a:m.b)===w,bd=m.bad&&m.bad[side]===w;return`<button class="tile mt${d?" used":""}${sl?" sel":""}${bd?" wrong":""}" data-m="${side}${i}"${d?" disabled":""}>${esc(side==="L"?w.is:w.en)}</button>`}).join("");body=`${tag}<p class="kind">Tap the matching pairs</p><div class="match"><div>${col("L")}</div><div>${col("R")}</div></div>`}
+ let foot;
+ if(L.checked){const ok=L.res,ans=s.w?(s.t==="mcIs"?s.w.en:s.w.is):"";foot=`<div class="foot ${ok?"ok":"no"}"><div class="fin"><div><h3>${ok?pick(PRAISE):pick(OOPS)}${L.cmsg?` <span class="cpill">${FLAME}${L.cmsg}</span>`:""}</h3><p>${ok?(s.w?`${esc(s.w.is)} = ${esc(s.w.en)}`:"All pairs matched."):(L.note||`Correct answer: <b>${esc(ans)}</b>`)}</p></div><button class="${ok?"go":"bad"}" id="cont">Continue</button></div></div>`}
+ else if(s.t==="intro")foot=`<div class="foot"><div class="fin"><div></div><button class="pri" id="cont">Continue</button></div></div>`;
+ else if(s.t==="match")foot=`<div class="foot"><div class="fin"><div class="note" style="margin:0;text-align:start">Match all four pairs</div><button class="pri" disabled>Check</button></div></div>`;
+ else foot=`<div class="foot"><div class="fin"><div></div><button class="pri" id="chk"${ready?"":" disabled"}>Check</button></div></div>`;
+ const hot=S.combo>=5,prog=(L.test?L.i:L.good)/L.total*100;
+ app.innerHTML=`<div class="lesson${L.mode==="legend"?" lgd":""}"><div class="ltop"><button id="quit" aria-label="Quit lesson">✕</button><div class="meter${hot?" hot":""}"><i style="width:${prog}%"></i></div>${S.combo>=2?`<span class="combo${hot?" hot":""}" title="Answers in a row">${FLAME}${S.combo}</span>`:""}<span class="hp" title="${L.test?"Mistakes left":"Unlimited hearts"}">${HEART}${L.test?Math.max(0,LIVES-L.mistakes):"∞"}</span></div><div class="lbody">${body}</div>${foot}</div>${L.quit?`<div class="dlg"><div>${AV.replace('class="puf"','class="puf" style="width:90px;margin:auto"')}<h3>Wait, Queen, don't go!</h3><p>You'll lose your progress in this lesson.</p><button class="pri" id="stay">Keep learning</button><button id="home">End lesson</button></div></div>`:""}`;
+ const ti=document.getElementById("ti");if(ti&&!L.checked){ti.focus();ti.setSelectionRange(ti.value.length,ti.value.length)}}
+function check(){const s=L.steps[L.i];if(L.checked)return;let ok=false;
+ if(s.o){if(L.sel===null)return;ok=s.o[L.sel]===s.w}
+ else if(s.t==="type"||s.t==="listen"){if(!L.typed.trim())return;const acc=[s.w.is,...(s.w.alt||[])];if(acc.some(a=>norm(L.typed)===norm(a)))ok=true;else if(acc.some(a=>bare(L.typed)===bare(a)))L.note="So close, Queen, but accents count: <b>"+esc(s.w.is)+"</b>"}
+ else if(s.t==="build"){if(!L.built.length)return;ok=norm(L.built.map(i=>s.b[i]).join(" "))===norm(s.w.is)}
+ L.checked=true;L.res=ok;
+ if(ok){L.good++;S.combo++;S.comboBest=Math.max(S.comboBest||0,S.combo);L.maxCombo=Math.max(L.maxCombo,S.combo);if(S.combo%5===0)L.cmsg=S.combo+" in a row!";ev("combo",S.combo);if(s.t==="listen")ev("listen");if(!L.graded.has(s.w))grade(s.w,true)}
+ else{L.mistakes++;S.combo=0;grade(s.w,false);if(!L.test)L.steps.push({t:s.t,w:s.w})}
+ save();L.graded.add(s.w);beep(ok);if(!S.mute)speak(s.w.is);render()}
+function next(){const s=L.steps[L.i];if(s.t==="intro")L.good++;L.i++;
+ if(L.test&&L.mistakes>LIVES){L.fail=true;return render()}
+ if(L.i>=L.steps.length)return finish();prep();render()}
+function finish(){const m=L.mode,perfect=!L.mistakes,before=dayXp(),h=new Date().getHours();
+ const base={lesson:10,review:20,legend:40,jump:20}[m]+(perfect&&(m==="lesson"||m==="review")?5:0),cb=Math.min(10,Math.floor(L.maxCombo/5)*2),boost=boostOn(),xp=addXp(base+cb),gems={lesson:5,review:10,legend:20,jump:10}[m]+(perfect?5:0);S.gems+=gems;
+ if(m==="lesson"||m==="review")S.done[L.l.id]=Math.max(S.done[L.l.id]||0,perfect?3:L.mistakes<3?2:1);
+ if(m==="legend"&&!S.legend[L.l.id]){S.legend[L.l.id]=1;inc("legend")}
+ if(m==="jump"){LESSONS.filter(l=>l.ui<L.jump).forEach(l=>{if(!S.done[l.id])S.done[l.id]=1;l.words.forEach(w=>{const c=S.cards[w.id]=st(w);c.seen=1})});inc("jumps")}
+ inc("lessons");if(perfect)inc("perfect");if(h>=22)inc("night");if(h<8)inc("early");practised();save();
+ ev("xp",xp);ev("lesson");if(perfect)ev("perfect");checkAch();
+ const tot=m==="jump"||m==="legend"?L.total:L.total+L.mistakes;
+ L.fin={mode:m,xp,gems,cb,maxCombo:L.maxCombo,boost,perfect,acc:Math.round((tot-L.mistakes)/tot*100),sec:Math.round((Date.now()-L.t0)/1e3),goal:before<S.goal&&dayXp()>=S.goal};beep(true,true);render()}
+function matchTap(side,i){const m=L.m,w=(side==="L"?m.L:m.R)[i];if(side==="L")m.a=w;else m.b=w;m.bad=null;
+ if(side==="L"&&!S.mute)speak(w.is);
+ if(m.a&&m.b){if(m.a===m.b){m.done.add(m.a);beep(true)}else{m.bad={L:m.a,R:m.b};beep(false)}m.a=m.b=null}
+ if(m.done.size===m.L.length){L.checked=true;L.res=true;L.good++}
+ render();if(m.bad)setTimeout(()=>{if(L&&L.m===m&&m.bad){m.bad=null;render()}},600)}
+
+/* ---------- Stories & radio ---------- */
+const storyOpen=(s,i)=>s.adv?Object.keys(S.storyDone).filter(k=>k.startsWith("s")).length>=2&&(i===0||S.storyDone[STORIES.filter(x=>x.adv)[i-1].id]):(i===0||S.storyDone[STORIES.filter(x=>!x.adv)[i-1].id]);
+const radioOpen=i=>i===0||S.radioDone[RADIO[i-1].id];
+const castOf=s=>[...new Set(s.items.filter(x=>x.c).map(x=>x.c))];
+const faces=s=>castOf(s).map(c=>`<span class="face1">${CHAR[c]()}</span>`).join("");
+function stories(){const card=(s,open,done,kind,i)=>`<button class="scard${done?" done":""}" ${open?`data-${kind}="${s.id}"`:"disabled"}><span class="faces">${faces(s)}</span><b>${esc(s.is)}</b><span>${esc(s.en)}</span><small>${done?"Done · play again":open?(kind==="st"?(s.adv?"+25 XP":"+15 XP"):"+15 XP · listening"):kind==="st"&&s.adv?"Finish 2 stories to unlock":"Finish the one before"}</small></button>`;
+ const bas=STORIES.filter(s=>!s.adv),adv=STORIES.filter(s=>s.adv);
+ app.innerHTML=`<div class="sec"><h2>Stories</h2><p class="lead">Short scenes with the cast. Tap any Icelandic word to see what it means.</p><div class="sgrid">${bas.map((s,i)=>card(s,storyOpen(s,i),S.storyDone[s.id],"st",i)).join("")}</div>
+ <h2>Advanced stories</h2><div class="sgrid">${adv.map((s,i)=>card(s,storyOpen(s,i),S.storyDone[s.id],"st",i)).join("")}</div>
+ <h2>Útvarp Queen</h2><p class="lead">Radio episodes: just listen, no text, then answer questions. The transcript shows at the end.</p><div class="sgrid">${RADIO.map((r,i)=>card(r,radioOpen(i),S.radioDone[r.id],"ra",i)).join("")}</div>
+ <h2>Meet the cast</h2><div class="cast">${Object.entries(CAST).map(([k,c])=>`<div class="cm"><span class="face1">${CHAR[k]()}</span><div><b>${esc(c.name)}</b><p>${esc(c.desc)}</p><button class="chip" data-say="${esc(c.line)}" data-v="${c.voice}">${SPK}“${esc(c.line)}”</button></div></div>`).join("")}</div></div>`}
+function startStory(id,kind){const s=(kind==="ra"?RADIO:STORIES).find(x=>x.id===id);if(!s)return;
+ SP={kind,s,n:kind==="ra"?0:1,t0:Date.now(),wrong:new Set,solved:new Set,en:new Set,items:s.items.map(x=>x.q?Object.assign({},x,{order:shuffle(x.o.map((_,i)=>i))}):x)};hideTip();
+ if(kind==="st"){const f=SP.items[0];if(f.c&&!S.mute)speak(f.is,false,CAST[f.c].voice)}render();window.scrollTo(0,0)}
+const RA=new Audio();let raT;
+function raPlay(){if(!SP||SP.kind!=="ra")return;const it=SP.items[SP.n];if(!it){return finishStory()}if(it.q){SP.playing=false;return render()}
+ SP.playing=true;RA.src=afile(it.is,CAST[it.c].voice);RA.playbackRate=1;RA.play().catch(()=>{SP.playing=false;render()});render()}
+RA.addEventListener("ended",()=>{if(!SP||SP.kind!=="ra"||!SP.playing)return;SP.n++;clearTimeout(raT);raT=setTimeout(raPlay,450)});
+function qHTML(it,idx){const sv=SP.solved.has(idx);return`<div class="sq"><p class="kind">${esc(it.q)}</p><div class="opts">${it.order.map(oi=>`<button class="opt${sv&&oi===it.a?" right":""}${SP.wrong.has(idx+":"+oi)?" wrong":""}" data-sq="${idx}:${oi}"${sv?" disabled":""}>${esc(it.o[oi])}</button>`).join("")}</div></div>`}
+function lineHTML(it,i,nw){const c=CAST[it.c];return`<div class="sl ${it.c==="jess"?"me":""}${nw?" nw":""}"><span class="face1">${CHAR[it.c]()}</span><div class="sb"><small>${esc(c.name)}</small><p>${tapText(it.is)}</p>${SP.en.has(i)?`<em>${esc(it.en)}</em>`:""}<div class="sbt">${sayBtn(it.is,false,c.voice)}<button class="tr" data-tr="${i}">${SP.en.has(i)?"Hide":"Translate"}</button></div></div></div>`}
+function storyView(){const s=SP.s,its=SP.items;
+ if(SP.fin){const f=SP.fin;app.innerHTML=`<div class="lesson"><div class="center"><span class="faces big">${faces(s)}</span><h2>${SP.kind==="ra"?"Episode complete!":"Story complete!"}</h2><p>${esc(s.is)}: ${esc(s.en)}. ${pick(PROUD)}</p><div class="tiles"><div class="stat"><b>+${f.xp}</b><span>XP${f.boost?" (2×)":""}</span></div><div class="stat"><b>+${f.gems}</b><span>gems</span></div></div>${SP.kind==="ra"?`<details class="trans"><summary>Show transcript</summary>${its.filter(x=>x.c).map((x,i)=>lineHTML(x,"t"+i)).join("")}</details>`:""}<button class="pri" id="sdone" style="min-width:240px">Continue</button></div></div>`;return}
+ const top=`<div class="ltop"><button id="squit" aria-label="Close">✕</button><div class="meter"><i style="width:${Math.min(100,SP.n/its.length*100)}%"></i></div></div>`;
+ if(SP.kind==="st"){const shown=its.slice(0,SP.n),cur=its[SP.n-1],need=cur&&cur.q&&!SP.solved.has(SP.n-1);
+  app.innerHTML=`<div class="lesson">${top}<div class="lbody story"><h2 class="stitle">${esc(s.is)} <span>${esc(s.en)}</span></h2>${shown.map((it,i)=>it.q?qHTML(it,i):lineHTML(it,i,i===SP.n-1&&SP.anim)).join("")}</div><div class="foot"><div class="fin"><div></div><button class="pri" id="snext"${need?" disabled":""}>${SP.n>=its.length&&!need?"Finish":"Continue"}</button></div></div></div>`;
+  const last=app.querySelector(".story>*:last-child");if(last)last.scrollIntoView({block:"nearest",behavior:"smooth"});return}
+ const it=its[SP.n],q=it&&it.q,spk=it&&it.c?it.c:null;
+ app.innerHTML=`<div class="lesson">${top}<div class="lbody"><h2 class="stitle">${esc(s.is)} <span>${esc(s.en)}</span></h2><div class="onair"><span class="live">On air</span><div class="hosts">${castOf(s).map(c=>`<div class="host${spk===c&&SP.playing?" talk":""}"><span class="face1">${CHAR[c]()}</span><small>${esc(CAST[c].name)}</small></div>`).join("")}</div>
+ ${q?qHTML(it,SP.n):`<div class="rctl"><button class="bigsay" id="rplay" aria-label="${SP.playing?"Pause":"Play"}">${SP.playing?PAUSE:PLAYB}</button><button class="chip" id="rback">Replay last line</button></div><p class="note">${SP.n===0&&!SP.playing?"Tap play and just listen. Questions pop up along the way.":"Listening… no peeking at the text."}</p>`}</div></div>
+ ${q&&SP.solved.has(SP.n)?`<div class="foot ok"><div class="fin"><div><h3>${pick(PRAISE)}</h3></div><button class="go" id="rnext">Keep listening</button></div></div>`:""}</div>`}
+function answerSQ(idx,oi){const it=SP.items[idx];if(SP.solved.has(idx))return;if(oi===it.a){SP.solved.add(idx);beep(true);ev("combo",++S.combo);S.comboBest=Math.max(S.comboBest||0,S.combo)}else{SP.wrong.add(idx+":"+oi);beep(false);S.combo=0}save();render()}
+function finishStory(){const s=SP.s,ra=SP.kind==="ra",boost=boostOn(),xp=addXp(ra?15:s.adv?25:15),gems=ra?10:s.adv?10:5;S.gems+=gems;
+ if(ra)S.radioDone[s.id]=1;else S.storyDone[s.id]=1;inc(ra?"radio":"stories");practised();save();ev("xp",xp);ev(ra?"radio":"story");checkAch();RA.pause();SP.playing=false;SP.fin={xp,gems,boost};beep(true,true);render()}
+
+/* ---------- Quests, profile, shop, practice ---------- */
+function questsView(){const q=quests(),mk=mkey(),mc=S.mq[mk]||0,mi=new Date().getMonth(),hrs=Math.max(1,Math.ceil((new Date(new Date().setHours(24,0,0,0))-Date.now())/36e5)),got=S.mbadges.some(b=>b.m===mk);
+ app.innerHTML=`<div class="sec"><h2>Daily quests</h2><p class="lead">New quests in ${hrs} hour${hrs>1?"s":""}. Finish all three for a bonus chest.</p><div class="qlist">${q.list.map(it=>{const d=QDEF(it.id);return`<div class="qc${it.done?" done":""}"><div><b>${esc(d.t(it.n))}</b><div class="qbar"><i style="width:${it.p/it.n*100}%"></i><span>${it.p} / ${it.n}</span></div></div><span class="qr">${it.done?CHECK:GEM+it.gem}</span></div>`}).join("")}
+ <div class="qc bonus${q.bonus?" done":""}"><div><b>Bonus chest</b><small>Complete all daily quests</small></div><span class="qr">${CHEST(q.bonus)}</span></div></div>
+ <h2>Monthly quest</h2><div class="mq"><span class="mb">${BADGE(MCOL[mi],"scroll",0,got)}</span><div><b>${MBADGE[mi]}</b><p>Complete ${MQ_GOAL} daily quests in ${new Date().toLocaleString("en",{month:"long"})} to earn this badge and 100 gems.</p><div class="qbar"><i style="width:${Math.min(100,mc/MQ_GOAL*100)}%"></i><span>${mc} / ${MQ_GOAL}</span></div></div></div>
+ ${boostOn()?`<p class="note">${BOLT} Double XP is on for ${Math.ceil((S.boostUntil-Date.now())/6e4)} more minutes.</p>`:""}</div>`}
+function profile(){const sc=score(),learned=WORDS.filter(seen).length,joined=pd(S.joined||today()).toLocaleDateString("en",{month:"long",year:"numeric"});
+ app.innerHTML=`<section class="prof"><div class="pava">${JESS(S.outfit)}</div><div><h1>Jessica</h1><p>Queen · learning Icelandic since ${joined}</p><a class="chip" href="#shop">${GEM} Shop and wardrobe</a></div></section>
+ <div class="pstats"><div><span class="ico fl">${FLAME}</span><b>${curStreak()}</b><small>day streak</small></div><div><span class="ico">${BOLT}</span><b>${S.xp}</b><small>total XP</small></div><div><span class="ico">${GEM}</span><b>${S.gems}</b><small>gems</small></div><div><span class="ico">${CROWNI}</span><b>${Object.keys(S.legend).length}</b><small>legendary</small></div></div>
+ <div class="score"><div><small>Íslenska Score</small><b>${sc}</b><span>${scoreLabel(sc)}</span></div><div class="sbar"><i style="width:${Math.min(100,sc/130*100)}%"></i></div><p>Goes up as you finish lessons (60%), know words well (30%) and go Legendary (10%). ${learned} of ${WORDS.length} words met so far.</p></div>
+ <h2 class="ph">Achievements</h2><div class="achs">${ACH.map(a=>{const lvl=S.ach[a.id]||0,v=a.v(),nxt=a.lv[lvl],max=lvl>=a.lv.length;return`<div class="ach${lvl?"":" off"}">${BADGE(a.c,a.ic,a.lv.length>1&&lvl?lvl:0,lvl>0)}<div><b>${a.name}</b><small>${max?"Maxed out":esc(a.d(nxt))}</small>${max?"":`<div class="qbar sm"><i style="width:${Math.min(100,v/nxt*100)}%"></i><span>${Math.min(v,nxt)} / ${nxt}</span></div>`}</div></div>`}).join("")}</div>
+ <h2 class="ph">Monthly badges</h2>${S.mbadges.length?`<div class="mbs">${S.mbadges.map(b=>`<div class="mbg">${BADGE(MCOL[b.i],"scroll",0)}<b>${esc(b.name)}</b><small>${esc(b.m)}</small></div>`).join("")}</div>`:`<p class="note" style="text-align:start">None yet. Finish ${MQ_GOAL} daily quests in a month to earn one.</p>`}`}
+const SHOP=[{id:"freeze",name:"Streak freeze",desc:"Protects your streak for one missed day. You can hold 2.",cost:200,art:FREEZE},{id:"boost",name:"XP boost",desc:"Double XP for 30 minutes.",cost:150,art:BOLT}];
+const WARD=[{id:"top:lopi",name:"Lopapeysa",desc:"A proper Icelandic wool sweater.",cost:300},{id:"top:north",name:"Northern lights top",desc:"Glows green and purple.",cost:300},{id:"crown:silver",name:"Silver crown",desc:"Ice-queen energy.",cost:200},{id:"crown:rose",name:"Rose-gold crown",desc:"Soft, but still in charge.",cost:200},{id:"top:red",name:"Red jumper",desc:"The classic.",cost:0},{id:"crown:gold",name:"Gold crown",desc:"The original.",cost:0}];
+const owns=id=>WARD.find(w=>w.id===id).cost===0||S.owned[id];
+const wearing=id=>{const[k,v]=id.split(":");return S.outfit[k]===v};
+function shop(){app.innerHTML=`<div class="sec"><div class="shead"><h2>Shop</h2><span class="gbal">${GEM}<b>${S.gems}</b></span></div><p class="lead">Earn gems from lessons, quests, chests and achievements.</p>
+ ${canRepair()?`<div class="item hl"><span class="iart bigflame cold">${FLAME}</span><div><b>Streak repair</b><p>Bring back your ${S.lost.n}-day streak.</p></div><button class="pri" data-buy="repair">${freeRepair()?"Free":`350 ${GEM}`}</button></div>`:""}
+ <h3 class="sh">Power-ups</h3>${SHOP.map(it=>`<div class="item"><span class="iart">${it.art}</span><div><b>${it.name}</b><p>${it.desc}${it.id==="freeze"?` <em>${S.freezes} / 2 equipped</em>`:""}${it.id==="boost"&&boostOn()?` <em>On for ${Math.ceil((S.boostUntil-Date.now())/6e4)} min</em>`:""}</p></div><button data-buy="${it.id}"${it.id==="freeze"&&S.freezes>=2?" disabled":""}>${it.id==="freeze"&&S.freezes>=2?"Full":`${it.cost} ${GEM}`}</button></div>`).join("")}
+ <h3 class="sh">Wardrobe</h3><div class="ward">${WARD.map(w=>{const[k,v]=w.id.split(":"),pv=JESS(Object.assign({},S.outfit,{[k]:v}));return`<div class="wd${wearing(w.id)?" on":""}"><span class="wpv">${pv}</span><b>${w.name}</b><small>${w.desc}</small><button data-buy="${w.id}"${wearing(w.id)?" disabled":""} class="${owns(w.id)?"":"pri"}">${wearing(w.id)?"Wearing":owns(w.id)?"Wear":`${w.cost} ${GEM}`}</button></div>`}).join("")}</div></div>`}
+function buy(id){const spend=c=>{if(S.gems<c){toast(`You need ${c-S.gems} more gems`);return false}S.gems-=c;inc("spent",c);return true};
+ if(id==="repair")return repair();
+ if(id==="freeze"){if(S.freezes>=2||!spend(200))return;S.freezes++;toast("Streak freeze equipped")}
+ else if(id==="boost"){if(!spend(150))return;giveBoost(30);toast("Double XP for 30 minutes!")}
+ else{const w=WARD.find(x=>x.id===id);if(!w)return;if(!owns(id)){if(!spend(w.cost))return;S.owned[id]=1;toast(`${w.name} unlocked`)}const[k,v]=id.split(":");S.outfit[k]=v}
+ save();checkAch();render()}
+function practice(){const due=WORDS.filter(w=>seen(w)&&st(w).due<=Date.now()).length,gold=Object.keys(S.legend).length;
+ app.innerHTML=`<div class="sec"><h2>Practice hub</h2><div class="hub"><a href="#review" class="hc"><b>Flashcards</b><span>${due} card${due===1?"":"s"} due for review</span></a><a href="#learn" class="hc gold"><b>Legendary</b><span>${gold} lesson${gold===1?"":"s"} gold. Tap any finished lesson on the path to go Legendary.</span></a><a href="#sounds" class="hc"><b>Sounds</b><span>How Icelandic letters sound</span></a><a href="#words" class="hc"><b>Word list</b><span>All ${WORDS.length} words and phrases, with audio</span></a></div></div>`}
+
+/* ---------- Review (flashcards), sounds, words ---------- */
+let deck="All",dir="is",queue=[],qi=0,flipped=false,extra=false;
+const pool=()=>deck==="All"?WORDS.filter(seen):WORDS.filter(w=>w.deck===deck&&seen(w));
+function buildQueue(){const now=Date.now();queue=shuffle(pool().filter(w=>extra||st(w).due<=now)).sort((a,b)=>st(a).box-st(b).box).slice(0,20);qi=0;flipped=false}
+const deckSel=()=>`<select id="deck" aria-label="Topic">${["All",...Object.keys(DECKS)].map(d=>`<option${d===deck?" selected":""}>${esc(d)}</option>`).join("")}</select>`;
+function review(){
+ if(!pool().length){app.innerHTML=`<div class="bar">${deckSel()}</div><div class="center">${AV}<h2>Nothing to review yet</h2><p>Words show up here once you've met them in a lesson.</p><a class="note" href="#learn">Go to the lessons</a></div>`;return}
+ if(qi>=queue.length){app.innerHTML=`<div class="bar">${deckSel()}</div><div class="center">${AV}<h2>Vel gert!</h2><p>Nothing left to review right now. Queen will bring words back when they're due.</p><button class="pri" id="more">Practise anyway</button></div>`;return}
+ const w=queue[qi],front=dir==="is"?tapText(w.is):esc(w.en),back=dir==="is"?esc(w.en):esc(w.is),c=st(w);
+ app.innerHTML=`<div class="bar">${deckSel()}<button id="dir">${dir==="is"?"Icelandic → English":"English → Icelandic"}</button></div><div class="rm"><i style="width:${qi/queue.length*100}%"></i></div>
+ <div class="flip"><div class="card${flipped?" f":""}" id="card" tabindex="0" role="button" aria-label="Flip card"><div class="face"><span class="tag">${esc(w.deck)} · <span class="dots">${"●".repeat(c.box)}${"○".repeat(6-c.box)}</span></span>${dir==="is"?sayBtn(w.is):""}<h2>${front}</h2><small>Tap to flip</small></div><div class="face b"><span class="tag">${qi+1} of ${queue.length}</span>${dir==="en"?sayBtn(w.is):""}<h2>${back}</h2></div></div></div>
+ <div class="acts"><button class="bad" id="again"${flipped?"":" disabled"}>Again</button><button class="go" id="good"${flipped?"":" disabled"}>Got it</button></div><p class="note">Space flips the card, ← again, → got it.</p>`}
+function flip(){flipped=!flipped;document.getElementById("card").classList.toggle("f",flipped);document.getElementById("again").disabled=!flipped;document.getElementById("good").disabled=!flipped}
+function answer(g){grade(queue[qi],g);if(g){S.rev++}ev("review");save();qi++;flipped=false;hud();review();showPop()}
+function sounds(){app.innerHTML=`<div class="sec"><h2>Icelandic sounds</h2><p class="lead">Stress is always on the first syllable. Tap the speaker to hear an example, and tap it again to hear it slowly.</p><div class="letters">${LETTERS.map(([l,s,e])=>`<div class="lt">${sayBtn(e.replace(/\s*\(.*\)/,""))}<h3>${l}</h3><p>${s}</p><em>${e}</em></div>`).join("")}</div></div>`}
+function words(){app.innerHTML=Object.keys(DECKS).map(d=>`<div class="sec"><h2>${esc(d)}</h2><div class="list">${WORDS.filter(w=>w.deck===d).map(w=>`<div class="row"><b>${sayBtn(w.is)}${esc(w.is)}</b><span>${esc(w.en)} <span class="dots">${"●".repeat(st(w).box)}</span></span></div>`).join("")}</div></div>`).join("")+`<p class="note">Dots show how well each word is known.</p>`}
+
+/* ---------- Streak panel ---------- */
+let calOff=0;const spop=document.getElementById("spop");
+function streakPanel(){const n=curStreak(),done=S.last===today(),d0=new Date(),m=new Date(d0.getFullYear(),d0.getMonth()+calOff,1),y=m.getFullYear(),mo=m.getMonth(),dim=new Date(y,mo+1,0).getDate(),lead=(m.getDay()+6)%7,days=new Set(S.days),fz=new Set(S.frozen),td=today();
+ if(S.last&&!days.has(S.last)&&!fz.has(S.last))days.add(S.last);
+ const cells=[];for(let i=0;i<lead;i++)cells.push('<span></span>');for(let d=1;d<=dim;d++){const k=y+"-"+(mo+1)+"-"+d;cells.push(`<span class="${days.has(k)?"on":fz.has(k)?"fz":""}${k===td?" td":""}">${d}</span>`)}
+ const wk=[];for(let i=6;i>=0;i--){const dt=new Date(Date.now()-i*DAY),k=dstr(dt);wk.push(`<div class="${days.has(k)?"on":fz.has(k)?"fz":""}"><i>${FLAME}</i><small>${"MTWTFSS"[(dt.getDay()+6)%7]}</small></div>`)}
+ const msg=done?"Streak extended today. See you tomorrow, Queen!":n?"Do a lesson today to keep your streak alive, Queen!":"Do a lesson today to start a new streak.";
+ spop.innerHTML=`<div class="sp"><div class="sph"><div><b>${n}</b><span>day streak</span></div><i class="${done?"lit":""}">${FLAME}</i></div><p class="spm">${msg}</p><div class="wk">${wk.join("")}</div>
+ <div class="frz"><span>${FREEZE}</span><div><b>Streak freezes: ${S.freezes} / 2</b><small>Each one covers a missed day automatically.</small></div>${S.freezes<2?`<button data-sbuy="freeze">200 ${GEM}</button>`:""}</div>
+ ${canRepair()?`<div class="frz"><span class="bigflame cold">${FLAME}</span><div><b>Repair your ${S.lost.n}-day streak</b><small>${freeRepair()?"Free once a month":"350 gems"}</small></div><button class="pri" data-sbuy="repair">Repair</button></div>`:""}
+ <div class="calh"><button id="calP" aria-label="Previous month">‹</button><b>${m.toLocaleString("en",{month:"long",year:"numeric"})}</b><button id="calN" aria-label="Next month"${calOff>=0?" disabled":""}>›</button></div>
+ <div class="cal">${["M","T","W","T","F","S","S"].map(x=>`<em>${x}</em>`).join("")}${cells.join("")}</div><p class="legend"><span class="d on"></span>practised <span class="d fz"></span>frozen</p>
+ <div class="sps"><div><b>${Math.max(S.best||0,n)}</b><span>longest streak</span></div><div><b>${days.size}</b><span>days practised</span></div><div><b>${sv("freezesUsed")}</b><span>freezes used</span></div></div>
+ <button class="pri" id="spClose">Got it</button></div>`}
+function toggleStreak(open){const o=open??spop.hidden;spop.hidden=!o;streakBtn.setAttribute("aria-expanded",o);if(o){calOff=0;streakPanel()}}
+streakBtn.addEventListener("click",e=>{e.stopPropagation();toggleStreak()});
+spop.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;if(b.id==="calP"){calOff--;streakPanel()}else if(b.id==="calN"){calOff++;streakPanel()}else if(b.id==="spClose")toggleStreak(false);else if(b.dataset.sbuy){toggleStreak(false);buy(b.dataset.sbuy);hud()}});
+document.addEventListener("click",e=>{if(!spop.hidden)toggleStreak(false);if(!e.target.closest(".tw"))hideTip()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!spop.hidden)toggleStreak(false);hideTip()}});
+
+/* ---------- Routing & events ---------- */
+const VIEWS={learn,stories,practice,review,sounds,words,quests:questsView,profile,shop};
+const TAB={review:"practice",sounds:"practice",words:"practice",shop:"profile"};
+const view=()=>VIEWS[location.hash.slice(1)]?location.hash.slice(1):"learn";
+function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));if(v==="review"&&!queue.length)buildQueue();VIEWS[v]();showPop()}
+function home(){L=null;SP=null;RA.pause();queue=[];if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
+function leaveStory(){SP=null;RA.pause();clearTimeout(raT);if(location.hash!=="#stories")location.hash="stories";else render();window.scrollTo(0,0)}
+app.addEventListener("change",e=>{if(e.target.id==="deck"){deck=e.target.value;queue=[];extra=false;render()}});
+app.addEventListener("input",e=>{if(e.target.id==="ti"){L.typed=e.target.value;const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}});
+app.addEventListener("submit",e=>{e.preventDefault();if(L&&!L.checked)check()});
+app.addEventListener("click",e=>{const b=e.target.closest("button,#card");if(!b||b.disabled)return;const d=b.dataset;
+ if(d.tw){e.stopPropagation();return showTip(b)}
+ if(d.say!==undefined){e.stopPropagation();const now=Date.now(),sl=d.say===lastSay&&now-lastAt<4000&&!lastSlow;lastSay=d.say;lastAt=now;lastSlow=sl;speak(d.say,sl,d.v);return}
+ if(d.slow!==undefined){e.stopPropagation();lastSay=d.slow;lastAt=Date.now();lastSlow=true;speak(d.slow,true,d.v);return}
+ if(d.l){const l=LESSONS.find(x=>x.id===d.l);if(l&&S.done[l.id]&&!b.closest(".hero"))return lessonMenu(l);return startLesson(d.l)}
+ if(d.j!==undefined)return startJump(+d.j);
+ if(d.lg)return startLesson(d.lg,"legend");
+ if(d.c)return openChest(d.c);
+ if(d.st)return startStory(d.st,"st");
+ if(d.ra)return startStory(d.ra,"ra");
+ if(d.buy)return buy(d.buy);
+ if(d.sq){const[i,o]=d.sq.split(":").map(Number);return answerSQ(i,o)}
+ if(d.tr!==undefined){const k=isNaN(d.tr)?d.tr:+d.tr;SP.en.has(k)?SP.en.delete(k):SP.en.add(k);return render()}
+ if(b.id==="snext"){if(SP.n>=SP.items.length)return finishStory();SP.n++;SP.anim=true;setTimeout(()=>{if(SP)SP.anim=false},50);const it=SP.items[SP.n-1];if(it.c&&!S.mute)speak(it.is,false,CAST[it.c].voice);return render()}
+ if(b.id==="rplay"){if(SP.playing){SP.playing=false;RA.pause();return render()}return raPlay()}
+ if(b.id==="rback"){if(SP.n>0&&!SP.playing)SP.n--;else if(SP.playing){RA.currentTime=0;return}return raPlay()}
+ if(b.id==="rnext"){SP.n++;return raPlay()}
+ if(b.id==="squit")return leaveStory();
+ if(b.id==="sdone")return leaveStory();
+ if(b.id==="home")return home();
+ if(b.id==="quit"){L.quit=true;return render()}
+ if(b.id==="stay"){L.quit=false;return render()}
+ if(b.id==="chk")return check();
+ if(b.id==="cont")return next();
+ if(d.o!==undefined){L.sel=+d.o;return render()}
+ if(d.k){const i=document.getElementById("ti"),s=i.selectionStart??i.value.length,en=i.selectionEnd??s;i.value=i.value.slice(0,s)+d.k+i.value.slice(en);L.typed=i.value;document.getElementById("chk").disabled=false;i.focus();i.setSelectionRange(s+1,s+1);return}
+ if(d.b!==undefined){L.built.push(+d.b);return render()}
+ if(d.u!==undefined){L.built.splice(+d.u,1);return render()}
+ if(d.m)return matchTap(d.m[0],+d.m.slice(1));
+ if(b.id==="card")return flip();
+ if(b.id==="again")return answer(false);
+ if(b.id==="good")return answer(true);
+ if(b.id==="dir"){dir=dir==="is"?"en":"is";flipped=false;return review()}
+ if(b.id==="more"){extra=true;buildQueue();return review()}});
+document.getElementById("mute").addEventListener("click",()=>{S.mute=!S.mute;save();hud()});
+document.getElementById("gemBtn").addEventListener("click",()=>{if(L||SP)return;location.hash="shop"});
+document.addEventListener("keydown",e=>{if(!modal.hidden)return;
+ if(SP&&!SP.fin&&e.key==="Enter"){const n=document.getElementById("snext")||document.getElementById("rnext");if(n&&!n.disabled){e.preventDefault();n.click()}return}
+ if(L){if(L.quit||L.fin||L.fail)return;const s=L.steps[L.i];
+  if(e.key==="Enter"&&!e.target.closest("form")){e.preventDefault();if(L.checked||s.t==="intro")next();else check()}
+  else if(L.checked&&e.key==="Enter"){e.preventDefault();next()}
+  else if(s.o&&!L.checked&&/^[1-4]$/.test(e.key)&&!e.target.closest("input")){L.sel=+e.key-1;render()}
+  return}
+ if(view()!=="review"||e.target.closest("input,select")||qi>=queue.length)return;
+ if(e.key===" "){e.preventDefault();flip()}else if(flipped&&e.key==="ArrowLeft")answer(false);else if(flipped&&e.key==="ArrowRight")answer(true)});
+window.addEventListener("hashchange",()=>{L=null;SP=null;RA.pause();render();window.scrollTo(0,0)});
+setInterval(()=>{if(!L&&!SP)hud()},30e3);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();lostPop();if(!L&&!SP)render()}});
+
+/* ---------- Start ---------- */
+settle();quests();
+if(FIRST3){checkAch(true);S.gems+=250;S.freezes=Math.max(S.freezes,1);save();
+ pop({art:JESS(S.outfit),title:"Velkomin, Queen!",body:"The new Íslenska is here: gems, quests, stories, radio, Legendary lessons, achievements and your own avatar. Queen left you a gift: <b>250 gems and a streak freeze</b>.",btns:[["ok","Let's go!","pri"]],sound:false})}
+lostPop();render();
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
