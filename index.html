@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02529c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Íslenska">
+<title>Learn Icelandic</title>
+<meta name="claude:search" content="A gamified Icelandic language course with a winding path of bite-sized lessons, a jump-ahead test, XP, a daily goal and streaks, guided by a cartoon mascot in glasses and a little gold crown. Lessons mix multiple choice, typing with an on-screen keyboard for special letters, sentence building from word tiles, matching pairs and listening, with recorded audio for every word and sentence and a slow playback option. Also has spaced-repetition flashcards, a pronunciation guide and a word list, in the blue, white and red of the Icelandic flag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06142b);--ink:light-dark(#0b1a33,#eef3fb);--soft:light-dark(#5a6a85,#a5b4cc);--blue:#02529c;--blue2:#013a70;--red:#dc1e35;--red2:#9c0f22;--card:light-dark(#f2f6fc,#0f2445);--line:light-dark(#d9e2ef,#22406b);--line2:light-dark(#b9c6d8,#132c52);--ok:#1f8a4c;--okbg:light-dark(#dcf3e4,#0c3320);--nobg:light-dark(#fde4e7,#3a0d15);--sky:light-dark(#7fb4ff,#7fb4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body.inl{padding-bottom:0}body.inl #hud,body.inl nav{display:none}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border-radius:14px;min-height:46px;padding:10px 20px;border:2px solid var(--line);border-bottom-width:4px;background:var(--bg);color:var(--ink);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue2);color:#fff}
+button.bad{background:var(--red);border-color:var(--red2);color:#fff}
+button.go{background:var(--ok);border-color:#14603a;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.ic{width:22px;height:22px;vertical-align:-5px;flex:none}
+#hud{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:6;background:var(--bg);border-bottom:2px solid var(--line)}
+#hud .in{max-width:760px;margin:auto;padding:8px 16px;display:flex;gap:18px;align-items:center;justify-content:space-between;font-weight:700}
+#hud .in>span{display:flex;gap:6px;align-items:center}
+#hud .flag{font-family:Archivo;font-size:18px;color:var(--blue)}
+:root:not([data-theme=light]) #hud .flag{color:light-dark(var(--blue),var(--sky))}
+.hb{display:flex;gap:6px;align-items:center;border:0;background:transparent;padding:4px 8px;min-height:40px;border-radius:10px;font-weight:700;color:inherit}.hb:hover{background:var(--card)}
+#spop{position:fixed;inset:calc(57px + env(safe-area-inset-top)) 0 auto 0;z-index:15;display:flex;justify-content:center;padding:0 12px}#spop[hidden]{display:none}
+.sp{width:min(100%,420px);background:var(--bg);border:2px solid var(--line);border-radius:20px;box-shadow:0 18px 40px rgba(0,20,50,.25);overflow:hidden;max-height:calc(100dvh - 80px);overflow-y:auto;padding-bottom:16px;display:grid}
+.sph{background:#ff7a1a;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:18px 20px}
+.sph b{display:block;font:800 48px/1 Archivo,sans-serif}.sph span{font-weight:700}.sph i .ic{width:64px;height:64px;opacity:.45}.sph i.lit .ic{opacity:1;color:#ffd23f}
+.spm{margin:14px 20px 4px;font-weight:600}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:8px 16px}.wk div{display:grid;justify-items:center;color:var(--line)}.wk .on{color:#ff7a1a}.wk .ic{width:28px;height:28px}.wk small{color:var(--soft);font-weight:600}
+.calh{display:flex;justify-content:space-between;align-items:center;padding:6px 16px}.calh button{border:0;background:transparent;font-size:26px;min-height:40px;padding:0 12px;color:var(--soft)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 16px;text-align:center}.cal em{font-style:normal;font-size:13px;color:var(--soft);font-weight:600}
+.cal span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-size:14px}.cal .on{background:#ff7a1a;color:#fff;font-weight:700}.cal .td{outline:2px solid var(--blue);outline-offset:-2px}
+.sps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 16px 0}.sps div{border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center}.sps b{display:block;font:800 22px Archivo}.sps span{font-size:13px;color:var(--soft)}
+.sp>.note{margin:12px 16px}.sp>.pri{margin:0 16px}
+.jump{margin-top:10px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55);color:#fff;min-height:40px;padding:6px 14px;font-size:15px}
+.jt{display:inline-block;background:var(--card);color:var(--red);font-weight:700;border-radius:10px;padding:4px 12px;margin:0;font-size:14px}
+#mute{min-height:40px;padding:4px 10px;border:0;background:transparent;color:var(--soft)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);border-top:2px solid var(--line)}
+nav .in{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--soft);font-size:13px;font-weight:600;padding:8px 4px 10px;min-height:60px}
+nav a.on{color:var(--red)}
+nav .ic{width:26px;height:26px}
+main{max-width:760px;margin:auto;padding:0 16px}
+.hero{background:var(--blue);color:#fff;margin:0 -16px;padding:22px 16px 26px;position:relative;overflow:hidden}
+.hero .hin{display:flex;gap:16px;align-items:center;position:relative}
+.hero .puf{width:110px;flex:none}
+.hero h1{font-size:clamp(30px,6vw,44px)}
+.hero p{margin:6px 0 10px;opacity:.9}
+.goal{height:14px;border-radius:10px;background:rgba(255,255,255,.25);overflow:hidden;max-width:340px}
+.goal i{display:block;height:100%;background:#ffd23f;border-radius:10px;transition:width .4s}
+.hero .quip{font-size:15px;font-style:italic;opacity:1;margin-bottom:12px}.hero .quip span{opacity:.75;font-style:normal}
+.basics{margin-top:22px;border:2px solid var(--line);border-radius:18px;padding:0 14px}.basics summary{cursor:pointer;font-weight:700;padding:14px 4px;min-height:44px;color:var(--soft)}.basics[open]{padding-bottom:14px}
+.hero small{display:block;margin:4px 0 12px;font-size:13px;opacity:.9}
+.hero button{background:#fff;color:var(--blue);border-color:#c9d8ec}
+.hero svg.bgm{position:absolute;inset:auto 0 0 0;width:100%;height:60%;opacity:.12;pointer-events:none}
+.unit{margin-top:26px}
+.uh{border-radius:18px;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.uh small{font-size:13px;font-weight:600;opacity:.85}
+.uh h2{font-size:26px;margin:2px 0}
+.uh p{margin:0;opacity:.9;font-size:15px}
+.uh b{font:800 20px Archivo;white-space:nowrap}
+.u0{background:var(--blue)}.u1{background:var(--red)}.u2{background:#0b3a6e}
+.path{display:flex;flex-direction:column;align-items:center;gap:22px;padding:30px 0 10px}
+.stop{transform:translateX(var(--x));display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.node{width:78px;height:72px;border-radius:50%;border:0;background:var(--blue);box-shadow:0 7px 0 var(--blue2);color:#fff;display:grid;place-items:center;padding:0;transition:transform .1s,box-shadow .1s}
+.node:active:not(:disabled){transform:translateY(5px);box-shadow:0 2px 0 var(--blue2)}
+.node.cur{background:var(--red);box-shadow:0 7px 0 var(--red2);width:86px;height:80px}
+.node.cur:active{box-shadow:0 2px 0 var(--red2)}
+.node:disabled{background:var(--line);box-shadow:0 7px 0 var(--line2);color:var(--soft);opacity:1}
+.node .ic{width:34px;height:34px}
+.go-tag{position:absolute;top:-38px;background:var(--bg);color:var(--red);border:2px solid var(--line);border-radius:12px;padding:3px 12px;font-weight:800;font-size:14px;animation:bob 1.4s ease-in-out infinite;white-space:nowrap}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.stars{display:flex;gap:2px;margin-top:6px}.stars .ic{width:18px;height:18px;fill:var(--line)}.stars .on{fill:#f5b400}
+.lesson{max-width:720px;margin:auto;min-height:100dvh;display:flex;flex-direction:column}
+.ltop{padding-top:max(16px,env(safe-area-inset-top))!important;display:flex;gap:14px;align-items:center;padding:16px}
+.ltop button{border:0;background:transparent;font-size:26px;padding:0 6px;color:var(--soft);min-height:44px}
+.meter{flex:1;height:16px;background:var(--line);border-radius:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--red);border-radius:10px;transition:width .35s}
+.hp{display:flex;gap:4px;align-items:center;font-weight:800;color:var(--red)}
+.lbody{flex:1;padding:8px 16px 24px}
+.kind{font:800 clamp(22px,4.5vw,30px)/1.15 Archivo,sans-serif;margin:8px 0 18px}
+.sayrow{display:flex;gap:12px;align-items:flex-end;margin-bottom:22px}
+.sayrow .puf{width:96px;flex:none}
+.bub{position:relative;border:2px solid var(--line);border-radius:20px;padding:14px 48px 14px 18px;min-height:64px}
+.bub::before{content:"";position:absolute;left:-10px;bottom:18px;width:16px;height:16px;background:var(--bg);border-left:2px solid var(--line);border-bottom:2px solid var(--line);transform:rotate(45deg)}
+.big{display:block;font:700 clamp(24px,5vw,34px)/1.15 Archivo,sans-serif;overflow-wrap:anywhere}
+.bub.two{padding-right:52px;min-height:96px}.say.say2{top:48px}
+.lis{display:flex;gap:14px;align-items:center;margin-bottom:22px}.lis .puf{width:96px;flex:none}
+.bigsay{width:96px;height:96px;border-radius:24px;background:var(--blue);border-color:var(--blue2);color:#fff;display:grid;place-items:center;padding:0}.bigsay .ic{width:46px;height:46px}.bigsay.sm{width:64px;height:64px;border-radius:18px}.bigsay.sm .ic{width:30px;height:30px}
+.row .say{position:static;min-height:36px;padding:2px 6px 2px 0;vertical-align:middle}
+.mean{display:block;color:var(--soft);font-size:18px;margin-top:4px}
+.say{position:absolute;top:8px;right:6px;border:0;background:transparent;padding:6px 8px;color:var(--blue);min-height:40px}
+:root:not([data-theme=light]) .say{color:light-dark(var(--blue),var(--sky))}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:center;text-align:start;font-size:18px;padding:14px 16px}
+.opt kbd{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:1px 7px;color:var(--soft)}
+.sel{border-color:var(--blue);background:light-dark(#e3eefb,#11315c);color:light-dark(var(--blue),#fff)}
+.right{border-color:var(--ok)!important;background:var(--okbg)!important;color:var(--ink)!important;opacity:1!important}
+.wrong{border-color:var(--red)!important;background:var(--nobg)!important;color:var(--ink)!important;opacity:1!important}
+input[type=text]{width:100%;font:inherit;font-size:20px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.keys button{min-width:46px;font-size:19px;padding:6px 10px}
+.ansline{min-height:70px;border-bottom:2px solid var(--line);border-top:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;align-content:flex-start}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.tile{font-size:18px;font-weight:600;padding:8px 14px}
+.tile.used{background:var(--line);color:transparent;border-color:var(--line);opacity:1}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.match>div{display:grid;gap:10px;align-content:start}
+.mt{min-height:58px;font-size:17px}
+.foot{border-top:2px solid var(--line);padding:16px 16px max(16px,env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--bg)}
+.foot.ok{background:var(--okbg);border-color:transparent}.foot.no{background:var(--nobg);border-color:transparent}
+.fin{max-width:688px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.fin>div{flex:1 1 260px}
+.fin button{flex:1 1 160px;max-width:260px}
+.fin h3{font-size:24px}
+.ok h3{color:var(--ok)}.no h3{color:var(--red)}
+.fin p{margin:4px 0 0}
+.center{text-align:center;padding:40px 16px;display:flex;flex-direction:column;align-items:center;gap:14px;flex:1;justify-content:center}
+.center .puf{width:150px}
+.center h2{font-size:clamp(30px,6vw,42px);color:var(--red)}
+.center p{margin:0;max-width:44ch;color:var(--soft)}
+.tiles{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.stat{border:2px solid var(--line);border-radius:16px;padding:10px 18px;min-width:104px}
+.stat b{display:block;font:800 28px Archivo}
+.stat span{font-size:13px;color:var(--soft)}
+.dlg{position:fixed;inset:0;background:rgba(0,10,30,.55);display:grid;place-items:end center;z-index:20}
+.dlg>div{background:var(--bg);border-radius:22px 22px 0 0;padding:24px 16px 28px;width:min(100%,720px);display:grid;gap:10px;text-align:center}
+.dlg h3{font-size:24px}.dlg p{margin:0 0 6px;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 16px}
+select{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.flip{perspective:1200px;max-width:640px;margin:0 auto}
+.card{position:relative;height:clamp(240px,40vh,300px);transform-style:preserve-3d;transition:transform .5s;cursor:pointer}
+.card.f{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;display:grid;place-content:center;text-align:center;padding:24px;background:var(--card);border:2px solid var(--line)}
+.face.b{transform:rotateY(180deg);background:var(--blue);color:#fff;border-color:var(--blue)}
+.face.b .say{color:#fff}
+.face h2{font-size:clamp(30px,7vw,46px);overflow-wrap:anywhere}
+.face small{display:block;margin-top:12px;font-size:14px;opacity:.75}
+.tag{position:absolute;top:14px;left:18px;font-size:13px;font-weight:600;color:var(--red)}
+.face.b .tag{color:#fff;opacity:.8}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px auto 0;max-width:640px}
+.acts button{flex:1 1 140px}
+.rm{height:8px;background:var(--line);border-radius:8px;overflow:hidden;max-width:640px;margin:0 auto 14px}
+.rm i{display:block;height:100%;background:var(--red)}
+.note{color:var(--soft);font-size:14px;text-align:center;margin:10px auto;max-width:60ch}
+.dots{color:var(--red);letter-spacing:2px;font-size:12px}
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+.lt{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;position:relative}
+.lt h3{font-size:36px;color:var(--blue)}
+:root:not([data-theme=light]) .lt h3{color:light-dark(var(--blue),var(--sky))}
+.lt p{margin:6px 0 0}.lt em{color:var(--soft);font-style:normal;font-size:14px}
+.sec h2{font-size:clamp(24px,4vw,30px);margin:28px 0 12px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--card)}
+.row span{color:var(--soft);text-align:end}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="hud"><div class="in">
+<span class="flag">Íslenska</span>
+<button id="streakBtn" class="hb" aria-label="Day streak details" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2c.6 3.6 5.5 6 5.5 11.3A5.5 5.5 0 0 1 6.5 13.5C6.5 10.4 8.6 9 9 6.5c1.6 1.2 2.6 3 2.6 5 1.3-1.4 1.6-5 .4-9.5z" fill="#ff7a1a"/></svg><b id="hStreak">0</b></button>
+<span title="Total XP"><svg class="ic" viewBox="0 0 24 24"><path d="M13.5 2 4 14h7l-1.5 8L19 10h-7z" fill="#f5b400"/></svg><b id="hXp">0</b></span>
+<span title="Unlimited hearts"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z" fill="#dc1e35"/></svg><b id="hHearts">5</b></span>
+<button id="mute" aria-label="Sound effects on or off" title="Sound effects"></button>
+</div></div>
+<main id="app"></main>
+<nav><div class="in" id="nav">
+<a href="#learn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg>Learn</a>
+<a href="#review"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="6" width="14" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v13"/></svg>Review</a>
+<a href="#sounds"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Sounds</a>
+<a href="#words"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>Words</a>
+</div></nav>
+<div id="spop" hidden></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const DECKS={
+"Greetings":[["Halló","Hello"],["Góðan daginn","Good morning / good day"],["Gott kvöld","Good evening"],["Góða nótt","Good night"],["Bless","Bye"],["Takk","Thanks"],["Takk fyrir","Thank you"],["Takk kærlega","Thank you very much"],["Já","Yes"],["Nei","No"],["Fyrirgefðu","Excuse me / sorry"],["Gjörðu svo vel","Here you go / you're welcome"],["Hvað segirðu?","How are you?"],["Allt gott","All good"],["Ég heiti Jessica","My name is Jessica"],["Hvað heitir þú?","What's your name?"]],
+"Numbers":[["Einn","One"],["Tveir","Two"],["Þrír","Three"],["Fjórir","Four"],["Fimm","Five"],["Sex","Six"],["Sjö","Seven"],["Átta","Eight"],["Níu","Nine"],["Tíu","Ten"]],
+"Food & drink":[["Vatn","Water"],["Kaffi","Coffee"],["Mjólk","Milk"],["Bjór","Beer"],["Brauð","Bread"],["Ostur","Cheese"],["Fiskur","Fish"],["Kjöt","Meat"],["Epli","Apple"],["Pylsa","Hot dog"],["Skyr","Skyr (Icelandic yogurt)"]],
+"Everyday":[["Hús","House"],["Bíll","Car"],["Köttur","Cat"],["Hundur","Dog"],["Bók","Book"],["Vinur","Friend (male)"],["Vinkona","Friend (female)"],["Dagur","Day"],["Nótt","Night"],["Kalt","Cold"],["Heitt","Hot"],["Gaman","Fun"]],
+"Nature":[["Jökull","Glacier"],["Eldfjall","Volcano"],["Foss","Waterfall"],["Fjall","Mountain"],["Haf","Ocean"],["Norðurljós","Northern lights"],["Snjór","Snow"],["Rigning","Rain"],["Vindur","Wind"],["Sól","Sun"],["Tungl","Moon"],["Hver","Hot spring"]],
+"Love":[["Ég elska þig","I love you"],["Ástin mín","My love"],["Elskan mín","My darling"],["Kærasti","Boyfriend"],["Kærasta","Girlfriend"],["Koss","Kiss"],["Faðmlag","Hug"],["Ég sakna þín","I miss you"],["Þú ert falleg","You are beautiful (to a woman)"],["Þú ert fallegur","You are handsome (to a man)"]],
+"Phrases":[["Hvar er klósettið?","Where is the toilet?"],["Hvað kostar þetta?","How much does this cost?"],["Ég skil ekki","I don't understand"],["Talarðu ensku?","Do you speak English?"],["Einn bjór, takk","One beer, please"],["Skál!","Cheers!"],["Ég er að læra íslensku","I'm learning Icelandic"],["Þetta reddast","It'll all work out"]],
+"To be & to have":[["Ég er","I am"],["Þú ert","You are"],["Hún er","She is"],["Hann er","He is"],["Við erum","We are"],["Þau eru","They are"],["Ég hef","I have"],["Þú hefur","You have"],["Við höfum","We have"],["Ég á kött","I have a cat"]],
+"Questions":[["Hvaðan ertu?","Where are you from?",["Hvaðan ert þú"]],["Hvar áttu heima?","Where do you live?",["Hvar átt þú heima"]],["Hvað ertu að gera?","What are you doing?",["Hvað ert þú að gera"]],["Hvenær?","When?"],["Af hverju?","Why?"],["Hvernig hefurðu það?","How are you doing?",["Hvernig hefur þú það"]],["Getur þú hjálpað mér?","Can you help me?",["Geturðu hjálpað mér"]],["Mig langar í kaffi","I want coffee"],["Ég er svöng","I'm hungry (said by a woman)"],["Ég er þreytt","I'm tired (said by a woman)"]],
+"Royal business":[["Drottning","Queen"],["Kóngur","King"],["Kóróna","Crown"],["Kastali","Castle"],["Ég er drottning","I am a queen"],["Þú ert drottningin mín","You are my queen"],["Drottningin er svöng","The queen is hungry"],["Drottningin vill pizzu","The queen wants pizza"],["Hvar er kórónan mín?","Where is my crown?"],["Lengi lifi drottningin!","Long live the queen!"]],
+"Days":[["Mánudagur","Monday"],["Þriðjudagur","Tuesday"],["Miðvikudagur","Wednesday"],["Fimmtudagur","Thursday"],["Föstudagur","Friday"],["Laugardagur","Saturday"],["Sunnudagur","Sunday"],["Í dag","Today"],["Á morgun","Tomorrow"],["Í gær","Yesterday"]],
+"Colours":[["Rauður","Red"],["Blár","Blue"],["Grænn","Green"],["Gulur","Yellow"],["Svartur","Black"],["Hvítur","White"],["Bleikur","Pink"],["Fjólublár","Purple"],["Brúnn","Brown"],["Grár","Grey"]],
+"Silly sentences":[["Kötturinn drekkur bjór","The cat drinks beer"],["Hundurinn minn talar íslensku","My dog speaks Icelandic"],["Það er lundi í eldhúsinu","There is a puffin in the kitchen"],["Ég borða ekki snjó","I don't eat snow"],["Hesturinn minn er í sturtu","My horse is in the shower"],["Eldfjallið er reitt","The volcano is angry"],["Amma mín er víkingur","My grandma is a viking"],["Fiskurinn er forsetinn","The fish is the president"],["Kærastinn minn er kartafla","My boyfriend is a potato"],["Af hverju er ostur í skónum mínum?","Why is there cheese in my shoes?"]],
+"Christmas":[["Gleðileg jól","Merry Christmas"],["Gleðilegt nýtt ár","Happy New Year"],["Jólasveinn","Yule Lad (Icelandic Santa)"],["Jólatré","Christmas tree"],["Gjöf","Gift"],["Jólakötturinn","The Yule Cat"],["Snjókarl","Snowman"],["Kerti","Candle"],["Laufabrauð","Leaf bread"],["Jólabókaflóð","Christmas book flood"],["Ég vil bók í jólagjöf","I want a book for Christmas"]],
+"Family":[["Fjölskylda","Family"],["Mamma","Mom"],["Pabbi","Dad"],["Bróðir","Brother"],["Systir","Sister"],["Amma","Grandma"],["Afi","Grandpa"],["Sonur","Son"],["Dóttir","Daughter"],["Barn","Child"],["Ég á tvo bræður","I have two brothers"],["Systir mín býr í Reykjavík","My sister lives in Reykjavík"]],
+"Feelings":[["Ég er glöð","I'm happy (said by a woman)"],["Ég er leið","I'm sad (said by a woman)"],["Ég er reið","I'm angry (said by a woman)"],["Ég er spennt","I'm excited (said by a woman)"],["Ég er hrædd","I'm scared (said by a woman)"],["Ég er ástfangin","I'm in love (said by a woman)"],["Mér er kalt","I'm cold"],["Mér er heitt","I'm hot"],["Mér leiðist","I'm bored"],["Mér líður vel","I feel good"]],
+"Verbs in action":[["Ég borða","I eat"],["Ég drekk","I drink"],["Ég sef","I sleep"],["Ég les","I read"],["Ég skrifa","I write"],["Ég tala","I speak"],["Ég fer","I go"],["Ég kem","I come"],["Ég vinn","I work"],["Ég syng","I sing"]],
+"At the restaurant":[["Matseðill","Menu"],["Borð fyrir tvo","A table for two"],["Má ég fá vatn?","Can I have some water?"],["Hvað mælir þú með?","What do you recommend?",["Hvað mælirðu með"]],["Ég ætla að fá fisk","I'll have the fish"],["Ég er grænmetisæta","I'm a vegetarian"],["Þetta er mjög gott","This is very good"],["Reikninginn, takk","The bill, please"],["Takk fyrir matinn","Thanks for the food"],["Verði þér að góðu","Enjoy your meal"]],
+"Weather":[["Hvernig er veðrið?","How's the weather?"],["Veðrið er gott","The weather is good"],["Veðrið er vont","The weather is bad"],["Það er kalt","It's cold"],["Það er rigning","It's raining"],["Það snjóar","It's snowing"],["Það er hvasst","It's windy"],["Það er skýjað","It's cloudy"],["Það er heitt í dag","It's hot today"],["Þoka","Fog"],["Stormur","Storm"]],
+"Body":[["Höfuð","Head"],["Auga","Eye"],["Eyra","Ear"],["Nef","Nose"],["Munnur","Mouth"],["Hönd","Hand"],["Fótur","Foot"],["Hjarta","Heart"],["Hár","Hair"],["Tönn","Tooth"]],
+"Past tense":[["Ég var","I was"],["Ég fór","I went"],["Ég borðaði","I ate"],["Ég drakk","I drank"],["Ég svaf","I slept"],["Ég sá","I saw"],["Ég kom","I came"],["Ég keypti","I bought"],["Ég talaði","I spoke"],["Ég gleymdi","I forgot"]],
+"Silly sentences 2":[["Mörgæsin er að læra að dansa","The penguin is learning to dance"],["Kóngurinn borðar pylsu í baði","The king eats a hot dog in the bath"],["Hákarlinn minn heitir Siggi","My shark is called Siggi"],["Draugurinn vill knús","The ghost wants a hug"],["Kindin keyrir rútuna","The sheep drives the bus"],["Það eru of margir lundar hérna","There are too many puffins here"],["Ég er ekki kartafla","I am not a potato"],["Tröllið drekkur kaffi á hverjum morgni","The troll drinks coffee every morning"],["Drottningin á tíu ketti","The queen owns ten cats"],["Víkingurinn er hræddur við kisur","The viking is afraid of kitties"]],
+"Idioms":[["Ég kem alveg af fjöllum","I have no idea (lit. I come right from the mountains)"],["Eins og álfur út úr hól","Totally lost (lit. like an elf out of a hill)"],["Að slá tvær flugur í einu höggi","To kill two birds with one stone (lit. two flies in one blow)"],["Þetta er ekki upp í nös á ketti","That's hardly anything (lit. not up a cat's nostril)"],["Sjaldan er ein báran stök","Trouble never comes alone (lit. a wave is seldom single)"],["Fall er fararheill","A bad start means a good trip"],["Margur er knár þótt hann sé smár","Small but mighty (lit. many are strong though small)"],["Hver er sinnar gæfu smiður","Everyone makes their own luck (lit. is the smith of their fortune)"],["Hann er með allt niður um sig","He's in a total mess (lit. has everything down around him)"]]
+};
+const BASIC=["Greetings","Numbers","Food & drink","Everyday","Nature","Love","Phrases"];
+const SUBS={"Greetings":"Say hello","Numbers":"Count to ten","Food & drink":"Order at a café","Everyday":"Around the house","Nature":"Land of fire and ice","Love":"Sweet words","Phrases":"Travel talk","To be & to have":"The verbs you need most","Questions":"Ask like a local","Royal business":"Fit for a queen","Days":"Plan the week","Colours":"Paint the town","Silly sentences":"Very useful, very serious","Christmas":"Jól in Iceland","Family":"Who's who","Feelings":"Say how you feel","Verbs in action":"Things you do","At the restaurant":"Eat like a queen","Weather":"Everyone's favourite topic","Body":"Head to toe","Past tense":"What happened yesterday","Silly sentences 2":"Even more serious","Idioms":"Talk like a true Icelander"};
+const WORDS=[];for(const d in DECKS)DECKS[d].forEach(([is,en,alt])=>WORDS.push({id:is,is,en,alt,deck:d}));
+const UNITS=Object.keys(DECKS).map((d,ui)=>{const ws=WORDS.filter(w=>w.deck===d),n=Math.ceil(ws.length/5),lessons=[];for(let i=0;i<n;i++)lessons.push({id:"u"+ui+"l"+i,ui,li:i,words:ws.filter((_,j)=>Math.floor(j*n/ws.length)===i)});return{name:d,sub:SUBS[d],ws,lessons,basic:BASIC.includes(d)}});
+const LESSONS=UNITS.flatMap(u=>u.lessons);
+const LETTERS=[["Á á","“ow” as in cow","Ást (love)"],["É é","“yeh” as in yes","Ég (I)"],["Í í · Ý ý","“ee” as in see","Níu (nine)"],["I i · Y y","“i” as in sit","Fiskur (fish)"],["Ó ó","“oh” as in go","Góða nótt"],["Ú ú","“oo” as in moon","Þú (you)"],["Æ æ","“eye” as in eye","Kærasta"],["Ö ö","like “u” in fur, without the r","Köttur (cat)"],["Þ þ","“th” as in thin","Þrír (three)"],["Ð ð","“th” as in this, never at the start of a word","Góðan daginn"],["Au au","like “öy”, close to French œil","Augu (eyes)"],["Ei · Ey","“ay” as in day","Einn (one)"],["J j","“y” as in yes","Já (yes)"],["Ll","usually “tl”","Fjall (mountain)"],["Hv","“kv”","Hvað (what)"],["R r","rolled or tapped, as in Spanish","Rigning (rain)"]];
+const PRAISE=["Frábært, Queen!","Vel gert, Queen!","Rétt!","Flott!","Æðislegt!","Yas, Queen!","Royal answer.","Long live the Queen!"];
+const OOPS=["Not quite, Queen","Oops!","Close, but no crown"];
+const PROUD=["Queen is proud of you, Queen.","Queen bows to the Queen.","An absolutely royal performance.","The crown fits."];
+const AV=`<svg class="puf" viewBox="0 0 120 130" aria-hidden="true"><ellipse cx="60" cy="126" rx="34" ry="4" fill="#000" opacity=".12"/><path d="M20 128q0-36 40-38 40 2 40 38z" fill="#02529c"/><path d="M48 92l12 14 12-14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M22 120h76" stroke="#dc1e35" stroke-width="5"/><rect x="52" y="78" width="16" height="16" rx="4" fill="#efc4a6"/><circle cx="32" cy="60" r="7" fill="#f6d5bd"/><circle cx="88" cy="60" r="7" fill="#f6d5bd"/><ellipse cx="60" cy="58" rx="28" ry="31" fill="#f6d5bd"/><path d="M31 56q-3-30 29-32 32 2 29 32-3-14-12-17-6 6-18 3-10 4-16-3-9 3-12 17z" fill="#ecc45e"/><path d="M44 36q8 5 16 1" stroke="#c99a2e" stroke-width="2" fill="none" stroke-linecap="round"/><g transform="rotate(-8 60 18)"><path d="M41 30l3-20 9 10 7-14 7 14 9-10 3 20z" fill="#ffcc33" stroke="#d9a200" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="22" r="3.2" fill="#dc1e35"/><circle cx="47" cy="25" r="2" fill="#02529c"/><circle cx="73" cy="25" r="2" fill="#02529c"/></g><path d="M41 47q7-4 14 0M65 47q7-4 14 0" stroke="#c99a2e" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="49" cy="58" rx="5" ry="5.5" fill="#fff"/><ellipse cx="71" cy="58" rx="5" ry="5.5" fill="#fff"/><circle cx="49.5" cy="58.5" r="3.2" fill="#3a86e8"/><circle cx="71.5" cy="58.5" r="3.2" fill="#3a86e8"/><circle cx="49.5" cy="58.5" r="1.5" fill="#10141c"/><circle cx="71.5" cy="58.5" r="1.5" fill="#10141c"/><circle cx="50.6" cy="57.2" r=".9" fill="#fff"/><circle cx="72.6" cy="57.2" r=".9" fill="#fff"/><circle cx="49" cy="58" r="9.5" fill="#fff" fill-opacity=".12" stroke="#1b1f2a" stroke-width="2.6"/><circle cx="71" cy="58" r="9.5" fill="#fff" fill-opacity=".12" stroke="#1b1f2a" stroke-width="2.6"/><path d="M58.5 57q1.5-2 3 0M39.5 56l-7-1M80.5 56l7-1" stroke="#1b1f2a" stroke-width="2.4" fill="none"/><path d="M60 62q-3 7 1 8" stroke="#d9a587" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="40" cy="70" r="4" fill="#ff9bb0" opacity=".45"/><circle cx="80" cy="70" r="4" fill="#ff9bb0" opacity=".45"/><path d="M47 75q6-7 13-3 7-4 13 3-6 2-13 0-7 2-13 0z" fill="#d4a63c"/><path d="M53 80q7 6 14 0" stroke="#a2493a" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
+const STAR=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z"/></svg>`;
+const CHECK=`<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const LOCK=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const PLAY=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="currentColor"/></svg>`;
+const SPK=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>`;
+const HEART=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z" fill="#dc1e35"/></svg>`;
+const DAY=864e5,INT=[0,1,2,4,8,16,32],MAXH=5,REFILL=20*60e3;
+let S={cards:{},streak:0,last:"",xp:0,dayXp:0,xpDay:"",goal:50,hearts:5,heartsAt:Date.now(),done:{},rev:0,mute:false,days:[],best:0};
+try{const j=localStorage.getItem("isl-v1");if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
+const save=()=>{try{localStorage.setItem("isl-v1",JSON.stringify(S))}catch(e){}};
+const dstr=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+const today=()=>dstr(new Date()),yday=()=>dstr(new Date(Date.now()-DAY));
+const st=w=>S.cards[w.id]||{box:0,due:0};
+const seen=w=>{const c=st(w);return c.seen||c.box>0||c.due>0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const norm=s=>s.toLowerCase().replace(/[?!.,…¿¡]/g,"").replace(/\s+/g," ").trim();
+const bare=s=>norm(s).replace(/þ/g,"th").replace(/ð/g,"d").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"");
+const dayXp=()=>S.xpDay===today()?S.dayXp:0;
+function addXp(n){if(S.xpDay!==today()){S.xpDay=today();S.dayXp=0}S.dayXp+=n;S.xp+=n}
+function practised(){const t=today();if(!S.days.includes(t))S.days.push(t);if(S.last===t)return;S.streak=S.last===yday()?S.streak+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
+const curStreak=()=>S.last===today()||S.last===yday()?S.streak:0;
+function hearts(){if(S.hearts>=MAXH){S.hearts=MAXH;S.heartsAt=Date.now();return MAXH}const k=Math.floor((Date.now()-S.heartsAt)/REFILL);if(k>0){S.hearts=Math.min(MAXH,S.hearts+k);S.heartsAt+=k*REFILL;save()}return S.hearts}
+function grade(w,good){const c=S.cards[w.id]=st(w);c.box=good?Math.min(c.box+1,INT.length-1):0;c.due=Date.now()+INT[c.box]*DAY-36e5;c.seen=1;practised();save()}
+if(!S.placed){UNITS.filter(u=>u.basic).forEach(u=>u.lessons.forEach(l=>{S.done[l.id]=Math.max(S.done[l.id]||0,3);l.words.forEach(w=>{const c=S.cards[w.id]=st(w);c.seen=1;if(c.box<2){c.box=2;c.due=Date.now()}})}));S.placed=1;S.goal=Math.max(S.goal,50);save()}
+function hud(){hStreak.textContent=curStreak();hXp.textContent=S.xp;hHearts.textContent="∞";mute.innerHTML=S.mute?`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`:SPK}
+let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)}
+let ac;function beep(ok){if(S.mute)return;try{ac=ac||new AudioContext();const t=ac.currentTime;(ok?[660,990]:[260,200]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.11;o.type=ok?"sine":"triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.22,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.2);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.22)})}catch(e){}}
+let voice=null;
+function findVoice(){try{voice=speechSynthesis.getVoices().find(v=>/^is/i.test(v.lang))||null}catch(e){}}
+try{findVoice();speechSynthesis.onvoiceschanged=findVoice}catch(e){}
+const hsh=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(16)};
+const AUD={};let lastSay="",lastAt=0,lastSlow=false;
+function speak(t,slow){try{const f="audio/"+hsh(t)+".mp3",a=AUD[f]||(AUD[f]=new Audio(f));for(const k in AUD)if(AUD[k]!==a)AUD[k].pause();a.playbackRate=slow?.7:1;a.preservesPitch=true;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>tts(t,slow));return true}catch(e){return tts(t,slow)}}
+function tts(t,slow){try{if(!voice)return false;const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang=voice.lang;u.rate=slow?.55:.85;speechSynthesis.cancel();speechSynthesis.speak(u);return true}catch(e){return false}}
+const SNAIL=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h15a4 4 0 0 0 4-4V9"/><circle cx="11" cy="12" r="6"/><path d="M11 12a2 2 0 1 1 2 2"/><path d="M19 5l1 4M23 6l-3 3"/></svg>`;
+const sayBtn=(t,slow)=>`<button class="say" data-say="${esc(t)}" aria-label="Hear it" title="Hear it (tap twice for slow)">${SPK}</button>${slow?`<button class="say say2" data-slow="${esc(t)}" aria-label="Hear it slowly" title="Slowly">${SNAIL}</button>`:""}`;
+const app=document.getElementById("app");
+const unlocked=l=>{const i=LESSONS.indexOf(l);return i===0||!!S.done[LESSONS[i-1].id]};
+
+/* ---------- Learn path ---------- */
+function learn(){
+ const nxt=LESSONS.find(l=>!S.done[l.id]),dx=dayXp(),h=new Date().getHours(),hi=h<12?"Góðan daginn":h<18?"Halló":"Gott kvöld",q=pick(DECKS["Silly sentences"].concat(DECKS["Royal business"].slice(4)));let an=0;
+ const unitHTML=(u,ui)=>{const dn=u.lessons.filter(l=>S.done[l.id]).length,num=u.basic?"Basics "+(ui+1):"Unit "+(ui-BASIC.length+1);return`<section class="unit"><div class="uh u${ui%3}"><div><small>${num}</small><h2>${esc(u.name)}</h2><p>${esc(u.sub)}</p>${!u.basic&&!unlocked(u.lessons[0])?`<button class="jump" data-j="${ui}">Jump here?</button>`:""}</div><b>${dn} / ${u.lessons.length}</b></div><div class="path">${u.lessons.map((l,li)=>{const x=Math.round(Math.sin((li+ui*2)*1.1)*72),d=S.done[l.id],cur=l===nxt,lk=!unlocked(l);return`<div class="stop" style="--x:${x}px">${cur?`<span class="go-tag">Start</span>`:""}<button class="node${cur?" cur":""}" data-l="${l.id}"${lk?" disabled":""} aria-label="${esc(u.name)} lesson ${li+1}${d?", done":lk?", locked":""}">${d?CHECK:lk?LOCK:PLAY}</button>${d?`<span class="stars">${[1,2,3].map(k=>STAR.replace('class="ic"',`class="ic${k<=d?" on":""}"`)).join("")}</span>`:""}</div>`}).join("")}</div></section>`};
+ const bt=nxt?`${Object.keys(S.done).length?"Continue":"Start"}: ${UNITS[nxt.ui].name}, lesson ${nxt.li+1}`:"Practise a random lesson";
+ app.innerHTML=`<section class="hero"><svg class="bgm" viewBox="0 0 600 100" preserveAspectRatio="none"><path d="M0 100V70l60-30 40 20 70-45 50 35 60-20 50 30 80-50 60 35 70-20 60 30v45z" fill="#fff"/></svg><div class="hin">${AV}<div><h1>${hi}, Queen!</h1><p class="quip">Queen says: “${esc(q[0])}” <span>${esc(q[1])}</span></p><p>Daily goal: ${S.goal} XP</p><div class="goal"><i style="width:${Math.min(100,dx/S.goal*100)}%"></i></div><small>${dx} / ${S.goal} XP today${dx>=S.goal?" · goal reached!":""}</small><button data-l="${(nxt||pick(LESSONS)).id}">${esc(bt)}</button></div></div></section>`+
+ `<details class="basics"><summary>Basics: tested out (${BASIC.length} units, tap to practise)</summary>${UNITS.filter(u=>u.basic).map(unitHTML).join("")}</details>`+UNITS.map((u,ui)=>u.basic?"":unitHTML(u,ui)).join("")+`<p class="note">Progress is saved in this browser.</p>`;
+}
+
+/* ---------- Lessons ---------- */
+let L=null;
+function opts(w){const o=[w,...shuffle(WORDS.filter(x=>x.deck===w.deck&&x!==w)).slice(0,3)];for(const x of shuffle(WORDS))if(o.length<4&&!o.includes(x))o.push(x);return shuffle(o)}
+const toks=s=>s.replace(/[?!.,]/g,"").split(" ");
+function bank(w){const t=toks(w.is),tn=t.map(norm),ex=[...new Set(WORDS.filter(x=>x!==w&&x.is.includes(" ")).flatMap(x=>toks(x.is)))].filter(x=>!tn.includes(norm(x)));return shuffle([...t,...shuffle(ex).slice(0,4)])}
+function makeSteps(l){
+ const ws=l.words,ex=[],prev=LESSONS.slice(0,LESSONS.indexOf(l)).flatMap(x=>x.words);
+ ws.forEach(w=>shuffle(w.is.includes(" ")?["build","type","build","listen","mcIs"]:["type","listen","listen","mcEn","mcIs"]).slice(0,2).forEach(t=>ex.push({t,w})));
+ shuffle(prev).slice(0,3).forEach(w=>ex.push({t:w.is.includes(" ")?pick(["build","type"]):"type",w}));
+ const order=shuffle(ex),mw=[...ws];
+ for(const w of[...shuffle(prev),...shuffle(UNITS[l.ui].ws),...shuffle(WORDS)])if(mw.length<4&&!mw.includes(w))mw.push(w);
+ order.splice(Math.min(4,order.length),0,{t:"match",ws:mw.slice(0,4)});
+ const out=[],intro=new Set;
+ for(const s of order){for(const w of s.ws||[s.w])if(!seen(w)&&!intro.has(w)){intro.add(w);out.push({t:"intro",w})}out.push(s)}
+ return out}
+const JLIVES=3,JQ=12;
+function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]).flatMap(l=>l.words));if(!pool.length)return;
+ const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:w.is.includes(" ")?pick(["build","type","listen"]):pick(["type","listen","mcEn"]),w})}
+ L={l:{ui},jump:ui,steps,i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),total:steps.length};prep();render();window.scrollTo(0,0)}
+function finishJump(){const ui=L.jump;LESSONS.filter(l=>l.ui<ui).forEach(l=>{if(!S.done[l.id])S.done[l.id]=1;l.words.forEach(w=>{const c=S.cards[w.id]=st(w);c.seen=1})});const xp=20,before=dayXp();addXp(xp);practised();save();
+ L.fin={xp,perfect:!L.mistakes,acc:Math.round((JQ-L.mistakes)/JQ*100),sec:Math.round((Date.now()-L.t0)/1e3),goal:before<S.goal&&dayXp()>=S.goal,jumped:UNITS[ui].name};beep(true);render()}
+function startLesson(id){const l=LESSONS.find(x=>x.id===id);if(!l||!unlocked(l))return;
+  L={l,steps:makeSteps(l),i:0,good:0,mistakes:0,graded:new Set,t0:Date.now()};L.total=L.steps.length;prep();render();window.scrollTo(0,0)}
+function prep(){const s=L.steps[L.i];Object.assign(L,{sel:null,checked:false,res:null,typed:"",note:"",built:[]});
+ if(s.t==="mcIs"||s.t==="mcEn")s.o=opts(s.w);
+ if(s.t==="build")s.b=bank(s.w);
+ if(s.t==="match")L.m={L:shuffle(s.ws),R:shuffle(s.ws),a:null,b:null,done:new Set,bad:null};
+ if(s.t==="intro"){S.cards[s.w.id]=st(s.w);S.cards[s.w.id].seen=1;save();if(!S.mute)speak(s.w.is)}
+ if(s.t==="mcIs"&&!S.mute)speak(s.w.is);if(s.t==="listen")speak(s.w.is)}
+const P=(txt,say)=>`<div class="sayrow">${AV}<div class="bub${say?" two":""}">${say?sayBtn(say,true):""}${txt}</div></div>`;
+function lessonView(){
+ if(L.out){const m=Math.max(1,Math.ceil((REFILL-(Date.now()-S.heartsAt))/6e4));app.innerHTML=`<div class="lesson"><div class="center">${AV}<h2>Out of hearts</h2><p>Even queens need a break. You get a heart back every 20 minutes (next one in ${m} min). Or earn one now: every 5 cards you get right in Review gives you a heart.</p><button class="pri" id="toReview">Earn hearts in Review</button><button id="home">Back to the path</button></div></div>`;return}
+ if(L.jfail){const ui=L.jump;app.innerHTML=`<div class="lesson"><div class="center">${AV}<h2>Not this time, Queen</h2><p>That was more than ${JLIVES} mistakes, so ${esc(UNITS[ui].name)} stays locked for now. Try again whenever you like, or keep going with the lessons.</p><button class="pri" data-j="${ui}">Try again</button><button id="home">Back to the path</button></div></div>`;return}
+ if(L.fin){const f=L.fin;app.innerHTML=`<div class="lesson"><div class="center">${AV}<h2>${f.jumped?"You jumped ahead!":f.perfect?"Perfect lesson!":"Lesson complete!"}</h2>${f.jumped?`<p>${esc(f.jumped)} is unlocked. Big brain energy, Queen.</p>`:""}<p>${f.goal?"You reached your daily goal. ":""}${pick(PROUD)}</p><div class="tiles"><div class="stat"><b>+${f.xp}</b><span>XP earned</span></div><div class="stat"><b>${f.acc}%</b><span>accuracy</span></div><div class="stat"><b>${Math.floor(f.sec/60)}:${String(f.sec%60).padStart(2,"0")}</b><span>time</span></div></div><button class="pri" id="home" style="min-width:240px">Continue</button></div></div>`;return}
+ const s=L.steps[L.i];let body="",ready=false;
+ if(s.t==="intro"){body=`<p class="kind">New word</p>${P(`<b class="big">${esc(s.w.is)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<p class="note" style="text-align:start">Say it out loud a couple of times, then continue.</p>`}
+ else if(s.o){const toIs=s.t==="mcEn";body=`${L.jump!==undefined&&L.i===0?`<p class="jt">Jump test: ${JQ} questions, ${JLIVES} mistakes allowed</p>`:""}<p class="kind">${toIs?"Which one means this?":"What does this mean?"}</p>${P(`<b class="big">${esc(toIs?s.w.en:s.w.is)}</b>`,toIs?"":s.w.is)}<div class="opts">${s.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===s.w?" right":""}${L.checked&&L.sel===i&&o!==s.w?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(toIs?o.is:o.en)}</button>`).join("")}</div>`;ready=L.sel!==null}
+ else if(s.t==="type"||s.t==="listen"){body=(L.jump!==undefined&&L.i===0?`<p class="jt">Jump test: ${JQ} questions, ${JLIVES} mistakes allowed</p>`:"")+(s.t==="listen"?`<p class="kind">Type what you hear</p><div class="lis">${AV}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button><button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button></div>`:`<p class="kind">Write this in Icelandic</p>${P(`<b class="big">${esc(s.w.en)}</b>`)}`)+`<form id="tf"><input type="text" id="ti" value="${esc(L.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in Icelandic" aria-label="Your answer"${L.checked?" disabled":""}></form><div class="keys">${["á","é","í","ó","ú","ý","æ","ö","þ","ð"].map(k=>`<button data-k="${k}"${L.checked?" disabled":""}>${k}</button>`).join("")}</div>`;ready=!!L.typed.trim()}
+ else if(s.t==="build"){body=`${L.jump!==undefined&&L.i===0?`<p class="jt">Jump test: ${JQ} questions, ${JLIVES} mistakes allowed</p>`:""}<p class="kind">Translate this sentence</p>${P(`<b class="big">${esc(s.w.en)}</b>`)}<div class="ansline">${L.built.map((bi,k)=>`<button class="tile" data-u="${k}"${L.checked?" disabled":""}>${esc(s.b[bi])}</button>`).join("")}</div><div class="bank">${s.b.map((t,bi)=>{const u=L.built.includes(bi);return`<button class="tile${u?" used":""}" data-b="${bi}"${u||L.checked?" disabled":""}>${esc(t)}</button>`}).join("")}</div>`;ready=L.built.length>0}
+ else{const m=L.m,col=side=>(side==="L"?m.L:m.R).map((w,i)=>{const d=m.done.has(w),sl=(side==="L"?m.a:m.b)===w,bd=m.bad&&m.bad[side]===w;return`<button class="tile mt${d?" used":""}${sl?" sel":""}${bd?" wrong":""}" data-m="${side}${i}"${d?" disabled":""}>${esc(side==="L"?w.is:w.en)}</button>`}).join("");body=`<p class="kind">Tap the matching pairs</p><div class="match"><div>${col("L")}</div><div>${col("R")}</div></div>`}
+ let foot;
+ if(L.checked){const ok=L.res,ans=s.w?(s.t==="mcIs"?s.w.en:s.w.is):"";foot=`<div class="foot ${ok?"ok":"no"}"><div class="fin"><div><h3>${ok?pick(PRAISE):pick(OOPS)}</h3><p>${ok?(s.w?`${esc(s.w.is)} = ${esc(s.w.en)}`:"All pairs matched."):(L.note||`Correct answer: <b>${esc(ans)}</b>`)}</p></div><button class="${ok?"go":"bad"}" id="cont">Continue</button></div></div>`}
+ else if(s.t==="intro")foot=`<div class="foot"><div class="fin"><div></div><button class="pri" id="cont">Continue</button></div></div>`;
+ else if(s.t==="match")foot=`<div class="foot"><div class="fin"><div class="note" style="margin:0;text-align:start">Match all four pairs</div><button class="pri" disabled>Check</button></div></div>`;
+ else foot=`<div class="foot"><div class="fin"><div></div><button class="pri" id="chk"${ready?"":" disabled"}>Check</button></div></div>`;
+ app.innerHTML=`<div class="lesson"><div class="ltop"><button id="quit" aria-label="Quit lesson">✕</button><div class="meter"><i style="width:${(L.jump!==undefined?L.i:L.good)/L.total*100}%"></i></div><span class="hp" title="${L.jump!==undefined?"Mistakes left":"Unlimited hearts"}">${HEART}${L.jump!==undefined?Math.max(0,JLIVES-L.mistakes):"∞"}</span></div><div class="lbody">${body}</div>${foot}</div>${L.quit?`<div class="dlg"><div>${AV.replace('class="puf"','class="puf" style="width:90px;margin:auto"')}<h3>Wait, Queen, don't go!</h3><p>You'll lose your progress in this lesson.</p><button class="pri" id="stay">Keep learning</button><button id="home">End lesson</button></div></div>`:""}`;
+ const ti=document.getElementById("ti");if(ti&&!L.checked){ti.focus();ti.setSelectionRange(ti.value.length,ti.value.length)}
+}
+function check(){const s=L.steps[L.i];if(L.checked)return;let ok=false;
+ if(s.o){if(L.sel===null)return;ok=s.o[L.sel]===s.w}
+ else if(s.t==="type"||s.t==="listen"){if(!L.typed.trim())return;const acc=[s.w.is,...(s.w.alt||[])];if(acc.some(a=>norm(L.typed)===norm(a)))ok=true;else if(acc.some(a=>bare(L.typed)===bare(a)))L.note="So close, Queen, but accents count: <b>"+esc(s.w.is)+"</b>"}
+ else if(s.t==="build"){if(!L.built.length)return;ok=norm(L.built.map(i=>s.b[i]).join(" "))===norm(s.w.is)}
+ L.checked=true;L.res=ok;
+ if(ok){L.good++;if(!L.graded.has(s.w))grade(s.w,true)}
+ else{L.mistakes++;grade(s.w,false);save();if(L.jump===undefined)L.steps.push({t:s.t,w:s.w})}
+ L.graded.add(s.w);beep(ok);if(!S.mute)speak(s.w.is);render()}
+function next(){const s=L.steps[L.i];if(s.t==="intro")L.good++;L.i++;
+ if(L.jump!==undefined&&L.mistakes>JLIVES){L.jfail=true;return render()}
+ if(L.jump!==undefined&&L.i>=L.steps.length)return finishJump();
+ if(L.i>=L.steps.length)return finish();prep();render()}
+function finish(){const perfect=!L.mistakes,xp=10+(perfect?5:0),before=dayXp();addXp(xp);practised();S.done[L.l.id]=Math.max(S.done[L.l.id]||0,perfect?3:L.mistakes<3?2:1);save();L.fin={xp,perfect,acc:Math.round(L.total/(L.total+L.mistakes)*100),sec:Math.round((Date.now()-L.t0)/1e3),goal:before<S.goal&&dayXp()>=S.goal};beep(true);render()}
+function matchTap(side,i){const m=L.m,w=(side==="L"?m.L:m.R)[i];if(side==="L")m.a=w;else m.b=w;m.bad=null;
+ if(side==="L"&&!S.mute)speak(w.is);
+ if(m.a&&m.b){if(m.a===m.b){m.done.add(m.a);beep(true)}else{m.bad={L:m.a,R:m.b};beep(false)}m.a=m.b=null}
+ if(m.done.size===m.L.length){L.checked=true;L.res=true;L.good++}
+ render();if(m.bad)setTimeout(()=>{if(L&&L.m===m&&m.bad){m.bad=null;render()}},600)}
+
+/* ---------- Review (flashcards) ---------- */
+let deck="All",dir="is",queue=[],qi=0,flipped=false,extra=false;
+const pool=()=>deck==="All"?WORDS.filter(seen):WORDS.filter(w=>w.deck===deck&&seen(w));
+function buildQueue(){const now=Date.now();queue=shuffle(pool().filter(w=>extra||st(w).due<=now)).sort((a,b)=>st(a).box-st(b).box).slice(0,20);qi=0;flipped=false}
+const deckSel=()=>`<select id="deck" aria-label="Topic">${["All",...Object.keys(DECKS)].map(d=>`<option${d===deck?" selected":""}>${esc(d)}</option>`).join("")}</select>`;
+function review(){
+ if(!pool().length){app.innerHTML=`<div class="bar">${deckSel()}</div><div class="center">${AV}<h2>Nothing to review yet</h2><p>Words show up here once you've met them in a lesson.</p><a class="note" href="#learn">Go to the lessons</a></div>`;return}
+ if(qi>=queue.length){app.innerHTML=`<div class="bar">${deckSel()}</div><div class="center">${AV}<h2>Vel gert!</h2><p>Nothing left to review right now. Queen will bring words back when they're due.</p><button class="pri" id="more">Practise anyway</button></div>`;return}
+ const w=queue[qi],front=dir==="is"?w.is:w.en,back=dir==="is"?w.en:w.is,c=st(w);
+ app.innerHTML=`<div class="bar">${deckSel()}<button id="dir">${dir==="is"?"Icelandic → English":"English → Icelandic"}</button></div>
+ <div class="rm"><i style="width:${qi/queue.length*100}%"></i></div>
+ <div class="flip"><div class="card${flipped?" f":""}" id="card" tabindex="0" role="button" aria-label="Flip card">
+ <div class="face"><span class="tag">${esc(w.deck)} · <span class="dots">${"●".repeat(c.box)}${"○".repeat(6-c.box)}</span></span>${dir==="is"?sayBtn(w.is):""}<h2>${esc(front)}</h2><small>Tap to flip</small></div>
+ <div class="face b"><span class="tag">${qi+1} of ${queue.length}</span>${dir==="en"?sayBtn(w.is):""}<h2>${esc(back)}</h2></div></div></div>
+ <div class="acts"><button class="bad" id="again"${flipped?"":" disabled"}>Again</button><button class="go" id="good"${flipped?"":" disabled"}>Got it</button></div>
+ <p class="note">Space flips the card, ← again, → got it.</p>`}
+function flip(){flipped=!flipped;document.getElementById("card").classList.toggle("f",flipped);document.getElementById("again").disabled=!flipped;document.getElementById("good").disabled=!flipped}
+function answer(g){grade(queue[qi],g);if(g){S.rev++;save()}qi++;flipped=false;hud();review()}
+
+/* ---------- Sounds & words ---------- */
+function sounds(){app.innerHTML=`<div class="sec"><h2>Icelandic sounds</h2><p class="note" style="text-align:start;margin:0 0 16px">Stress is always on the first syllable. Tap the speaker to hear an example, and tap it again to hear it slowly.</p><div class="letters">${LETTERS.map(([l,s,e])=>`<div class="lt">${sayBtn(e.replace(/\s*\(.*\)/,""))}<h3>${l}</h3><p>${s}</p><em>${e}</em></div>`).join("")}</div></div>`}
+function words(){app.innerHTML=Object.keys(DECKS).map(d=>`<div class="sec"><h2>${esc(d)}</h2><div class="list">${WORDS.filter(w=>w.deck===d).map(w=>`<div class="row"><b>${sayBtn(w.is)}${esc(w.is)}</b><span>${esc(w.en)} <span class="dots">${"●".repeat(st(w).box)}</span></span></div>`).join("")}</div></div>`).join("")+`<p class="note">Dots show how well each word is known.</p>`}
+
+/* ---------- Streak panel ---------- */
+let calOff=0;const FLAME=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 2c.6 3.6 5.5 6 5.5 11.3A5.5 5.5 0 0 1 6.5 13.5C6.5 10.4 8.6 9 9 6.5c1.6 1.2 2.6 3 2.6 5 1.3-1.4 1.6-5 .4-9.5z" fill="currentColor"/></svg>`;
+function streakPanel(){const n=curStreak(),done=S.last===today(),d0=new Date(),m=new Date(d0.getFullYear(),d0.getMonth()+calOff,1),y=m.getFullYear(),mo=m.getMonth(),dim=new Date(y,mo+1,0).getDate(),lead=(m.getDay()+6)%7,days=new Set(S.days),td=today();
+ if(S.last&&!days.has(S.last))days.add(S.last);
+ const cells=[];for(let i=0;i<lead;i++)cells.push('<span></span>');for(let d=1;d<=dim;d++){const k=y+"-"+(mo+1)+"-"+d;cells.push(`<span class="${days.has(k)?"on":""}${k===td?" td":""}">${d}</span>`)}
+ const wk=[];for(let i=6;i>=0;i--){const dt=new Date(Date.now()-i*DAY);wk.push(`<div class="${days.has(dstr(dt))?"on":""}"><i>${FLAME}</i><small>${"MTWTFSS"[(dt.getDay()+6)%7]}</small></div>`)}
+ const msg=done?"Streak extended today. See you tomorrow, Queen!":n?"Do a lesson today to keep your streak alive, Queen!":"Do a lesson today to start a new streak.";
+ spop.innerHTML=`<div class="sp"><div class="sph"><div><b>${n}</b><span>day streak</span></div><i class="${done?"lit":""}">${FLAME}</i></div><p class="spm">${msg}</p><div class="wk">${wk.join("")}</div>
+ <div class="calh"><button id="calP" aria-label="Previous month">‹</button><b>${m.toLocaleString("en",{month:"long",year:"numeric"})}</b><button id="calN" aria-label="Next month"${calOff>=0?" disabled":""}>›</button></div>
+ <div class="cal">${["M","T","W","T","F","S","S"].map(x=>`<em>${x}</em>`).join("")}${cells.join("")}</div>
+ <div class="sps"><div><b>${Math.max(S.best||0,n)}</b><span>longest streak</span></div><div><b>${days.size}</b><span>days practised</span></div><div><b>${S.xp}</b><span>total XP</span></div></div>
+ <p class="note">Finish a lesson or review some cards each day to keep the flame going.</p><button class="pri" id="spClose">Got it</button></div>`}
+function toggleStreak(open){const o=open??spop.hidden;spop.hidden=!o;streakBtn.setAttribute("aria-expanded",o);if(o){calOff=0;streakPanel()}}
+streakBtn.addEventListener("click",e=>{e.stopPropagation();toggleStreak()});
+spop.addEventListener("click",e=>{e.stopPropagation();const id=e.target.closest("button")?.id;if(id==="calP"){calOff--;streakPanel()}else if(id==="calN"){calOff++;streakPanel()}else if(id==="spClose")toggleStreak(false)});
+document.addEventListener("click",()=>{if(!spop.hidden)toggleStreak(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!spop.hidden)toggleStreak(false)});
+
+/* ---------- Routing & events ---------- */
+const VIEWS={learn,review,sounds,words};
+const view=()=>VIEWS[location.hash.slice(1)]?location.hash.slice(1):"learn";
+function render(){document.body.classList.toggle("inl",!!L);hud();if(L)return lessonView();const v=view();document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));if(v==="review"&&!queue.length)buildQueue();VIEWS[v]()}
+function home(){L=null;queue=[];if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
+app.addEventListener("change",e=>{if(e.target.id==="deck"){deck=e.target.value;queue=[];extra=false;render()}});
+app.addEventListener("input",e=>{if(e.target.id==="ti"){L.typed=e.target.value;const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}});
+app.addEventListener("submit",e=>{e.preventDefault();if(L&&!L.checked)check()});
+app.addEventListener("click",e=>{const b=e.target.closest("button,#card");if(!b||b.disabled)return;const d=b.dataset;
+ if(d.say!==undefined){e.stopPropagation();const now=Date.now(),sl=d.say===lastSay&&now-lastAt<4000&&!lastSlow;lastSay=d.say;lastAt=now;lastSlow=sl;speak(d.say,sl);return}
+ if(d.slow!==undefined){e.stopPropagation();lastSay=d.slow;lastAt=Date.now();lastSlow=true;speak(d.slow,true);return}
+ if(d.l)return startLesson(d.l);
+ if(d.j!==undefined)return startJump(+d.j);
+ if(b.id==="home")return home();
+ if(b.id==="toReview"){L=null;queue=[];location.hash="review";return}
+ if(b.id==="quit"){L.quit=true;return render()}
+ if(b.id==="stay"){L.quit=false;return render()}
+ if(b.id==="chk")return check();
+ if(b.id==="cont")return next();
+ if(d.o!==undefined){L.sel=+d.o;return render()}
+ if(d.k){const i=document.getElementById("ti"),s=i.selectionStart??i.value.length,en=i.selectionEnd??s;i.value=i.value.slice(0,s)+d.k+i.value.slice(en);L.typed=i.value;document.getElementById("chk").disabled=false;i.focus();i.setSelectionRange(s+1,s+1);return}
+ if(d.b!==undefined){L.built.push(+d.b);return render()}
+ if(d.u!==undefined){L.built.splice(+d.u,1);return render()}
+ if(d.m)return matchTap(d.m[0],+d.m.slice(1));
+ if(b.id==="card")return flip();
+ if(b.id==="again")return answer(false);
+ if(b.id==="good")return answer(true);
+ if(b.id==="dir"){dir=dir==="is"?"en":"is";flipped=false;return review()}
+ if(b.id==="more"){extra=true;buildQueue();return review()}
+});
+document.getElementById("mute").addEventListener("click",()=>{S.mute=!S.mute;save();hud()});
+document.addEventListener("keydown",e=>{
+ if(L){if(L.quit||L.out||L.fin||L.jfail)return;const s=L.steps[L.i];
+  if(e.key==="Enter"&&!e.target.closest("form")){e.preventDefault();if(L.checked||s.t==="intro")next();else check()}
+  else if(L.checked&&e.key==="Enter"){e.preventDefault();next()}
+  else if(s.o&&!L.checked&&/^[1-4]$/.test(e.key)&&!e.target.closest("input")){L.sel=+e.key-1;render()}
+  return}
+ if(view()!=="review"||e.target.closest("input,select")||qi>=queue.length)return;
+ if(e.key===" "){e.preventDefault();flip()}
+ else if(flipped&&e.key==="ArrowLeft")answer(false);
+ else if(flipped&&e.key==="ArrowRight")answer(true)});
+window.addEventListener("hashchange",()=>{L=null;render();window.scrollTo(0,0)});
+setInterval(()=>{if(!L)hud()},60e3);
+render();
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
