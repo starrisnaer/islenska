@@ -2,10 +2,13 @@
 {
 /* ---------- Course structure ---------- */
 const WORDS=[];for(const d in DECKS)DECKS[d].forEach(([is,en,alt])=>WORDS.push({id:is,is,en,alt,deck:d}));
-const UNITS=Object.keys(DECKS).map((d,ui)=>{const ws=WORDS.filter(w=>w.deck===d),n=Math.ceil(ws.length/5),lessons=[];
- for(let i=0;i<n;i++)lessons.push({id:"u"+ui+"l"+i,ui,li:i,words:ws.filter((_,j)=>Math.floor(j*n/ws.length)===i)});
- lessons.push({id:"u"+ui+"r",ui,li:n,words:ws,review:true});
- return{name:d,sub:SUBS[d],ws,lessons,basic:BASIC.includes(d),chestAt:Math.max(1,Math.ceil(n/2))}});
+/* Saved progress is keyed by unit id: units from before the A1 expansion keep their old position-based id */
+const OLDU=["Greetings","Numbers","Food & drink","Everyday","Nature","Love","Phrases","To be & to have","Questions","Royal business","Days","Colours","Silly sentences","Christmas","Family","Feelings","Verbs in action","At the restaurant","Weather","Body","Past tense","Silly sentences 2","Idioms","Shopping","Hobbies","Holidays","Daily routine","Time & money","Home","The weekend","Travel","Directions","Reservations","At the doctor","Future plans","Work","Opinions","Telling stories","Comparisons","What if","Problems","Relationships","In the news","Film & TV","Jokes & wordplay","Debate","Subjunctive","At the office","Academic Icelandic","Passive voice","Formal letters","Society","Nuance","Proverbs","Sagas","Abstract ideas","Style & register","Idioms 2"];
+const uidOf=d=>{const i=OLDU.indexOf(d);return i>=0?"u"+i:"n"+d.toLowerCase().replace(/[^a-z0-9]+/g,"")};
+const UNITS=Object.keys(DECKS).map((d,ui)=>{const ws=WORDS.filter(w=>w.deck===d),n=Math.ceil(ws.length/5),lessons=[],uid=uidOf(d);
+ for(let i=0;i<n;i++)lessons.push({id:uid+"l"+i,ui,li:i,words:ws.filter((_,j)=>Math.floor(j*n/ws.length)===i)});
+ lessons.push({id:uid+"r",ui,li:n,words:ws,review:true});
+ return{name:d,uid,cid:uid[0]==="u"?"c"+uid.slice(1):"c"+uid,sub:SUBS[d],ws,lessons,basic:BASIC.includes(d),chestAt:Math.max(1,Math.ceil(n/2))}});
 const LESSONS=UNITS.flatMap(u=>u.lessons),REG=LESSONS.filter(l=>!l.review);
 /* Sections: each is a score band (0–160). Finishing a section takes the score to the top of its band. */
 const SECS=SECTIONS.map((s,i)=>{const nx=SECTIONS[i+1];return Object.assign({},s,{hi:nx?nx.lo-1:160,w:(nx?nx.lo:160)-s.lo,units:[]})});
@@ -58,6 +61,8 @@ const unlocked=l=>{const i=LESSONS.indexOf(l);return i===0||!!S.done[LESSONS[i-1
 if(!S.placed){UNITS.filter(u=>u.basic).forEach(u=>u.lessons.forEach(l=>{S.done[l.id]=Math.max(S.done[l.id]||0,3);l.words.forEach(w=>{const c=S.cards[w.id]=st(w);c.seen=1;if(c.box<2){c.box=2;c.due=Date.now()}})}));S.placed=1;save()}
 const FIRST3=!S.v3;
 if(FIRST3){UNITS.forEach(u=>{const r=u.lessons[u.lessons.length-1];if(u.lessons.filter(l=>!l.review).every(l=>S.done[l.id]))S.done[r.id]=S.done[r.id]||1});S.v3=1;save()}
+/* v4: new units and lessons that landed behind her progress count as done, so nothing ahead gets locked */
+if(!S.v4){let later=false;for(let i=LESSONS.length-1;i>=0;i--){const id=LESSONS[i].id;if(S.done[id])later=true;else if(later)S.done[id]=1}S.v4=1;save()}
 
 /* ---------- Audio ---------- */
 let voice=null;function findVoice(){try{voice=speechSynthesis.getVoices().find(v=>/^is/i.test(v.lang))||null}catch(e){}}
@@ -135,7 +140,7 @@ const ACH=[
  {id:"sharp",name:"Sharpshooter",ic:"target",c:"#dc1e35",d:n=>`Finish ${pl(n,"perfect lesson")}`,lv:[1,10,25,50],v:()=>sv("perfect")},
  {id:"combo",name:"Combo Queen",ic:"combo",c:"#1c9be6",d:n=>`Get ${n} in a row`,lv:[10,25,50,100],v:()=>S.comboBest||0},
  {id:"legend",name:"Legendary",ic:"crown",c:"#d9a200",d:n=>`Pass ${pl(n,"Legendary lesson")}`,lv:[1,5,15],v:()=>sv("legend")},
- {id:"units",name:"Conqueror",ic:"trophy",c:"#7048e8",d:n=>`Pass ${pl(n,"unit review")}`,lv:[10,25,UNITS.length],v:()=>UNITS.filter((u,i)=>S.done["u"+i+"r"]).length},
+ {id:"units",name:"Conqueror",ic:"trophy",c:"#7048e8",d:n=>`Pass ${pl(n,"unit review")}`,lv:[10,25,UNITS.length],v:()=>UNITS.filter(u=>S.done[u.uid+"r"]).length},
  {id:"books",name:"Bookworm",ic:"book",c:"#2b8a3e",d:n=>`Finish ${n} stor${n===1?"y":"ies"}`,lv:[1,4,STORIES.length],v:()=>Object.keys(S.storyDone).length},
  {id:"radio",name:"Radio star",ic:"radio",c:"#c2255c",d:n=>`Listen to ${pl(n,"radio episode")}`,lv:[1,RADIO.length],v:()=>Object.keys(S.radioDone).length},
  {id:"quests",name:"Quest Queen",ic:"scroll",c:"#e8590c",d:n=>`Complete ${pl(n,"daily quest")}`,lv:[10,50,150],v:()=>sv("quests")},
@@ -161,7 +166,9 @@ const app=document.getElementById("app");
 /* ---------- Learn path ---------- */
 let viewSec=null,lastCs=-1,popNode=null;
 const UCOL=[["#1a73d9","#1259a8"],["#e5323f","#b8202c"],["#14a38b","#0e7a68"],["#8a5cf5","#6a3fd1"],["#f29b11","#c47a06"],["#ce46a6","#a12f83"]];
-const PATHCAST=["queen","jess","lundi","sigga","bjossi","kottur"],OFF=[0,-48,-72,-48,0,48,72,48];
+/* Some units have their own character, saying their catchphrase */
+const UNITCAST={"At the pool":["gunna","Take a shower!"],"Hidden people":["alfrun","Don't move my rock."],"Royal business":["krummi","Croak! Is that gold?"],"Christmas":["kottur","Meow. I'm hungry."]};
+const PATHCAST=["queen","jess","lundi","sigga","bjossi","kottur","gunna","alfrun","krummi"],OFF=[0,-48,-72,-48,0,48,72,48];
 const SILLY=DECKS["Silly sentences"].concat(DECKS["Silly sentences 2"],DECKS["Royal business"].slice(4));
 const curSec=()=>{const n=LESSONS.find(l=>!S.done[l.id]);return n?UNITS[n.ui].sec:SECS.length-1};
 function nodePop(l,u,ui,x){const regs=u.lessons.filter(z=>!z.review),k=regs.indexOf(l)+1,d=S.done[l.id],lg=S.legend[l.id];
@@ -174,12 +181,12 @@ function learn(){
  const si=viewSec,sec=SECS[si];
  const unitHTML=(ui,k)=>{const u=UNITS[ui],[c1,c2]=UCOL[ui%UCOL.length],gold=u.lessons.filter(l=>!l.review).every(l=>S.legend[l.id]),dir=k%2?-1:1;let i=0;const out=[];
   u.lessons.forEach((l,li)=>{
-   if(li===u.chestAt){const cid="c"+ui,ok=!!S.done[u.lessons[li-1].id],op=S.chests[cid];out.push(`<div class="stop" style="--x:${OFF[i++%8]*dir}px"><button class="chestn${op?" open":""}" data-c="${cid}"${!ok||op?" disabled":""} aria-label="Treasure chest${op?", opened":ok?"":", locked"}">${CHEST(op)}</button></div>`)}
+   if(li===u.chestAt){const cid=u.cid,ok=!!S.done[u.lessons[li-1].id],op=S.chests[cid];out.push(`<div class="stop" style="--x:${OFF[i++%8]*dir}px"><button class="chestn${op?" open":""}" data-c="${cid}"${!ok||op?" disabled":""} aria-label="Treasure chest${op?", opened":ok?"":", locked"}">${CHEST(op)}</button></div>`)}
    const x=OFF[i++%8]*dir,d=S.done[l.id],cur=l===nxt,lk=!unlocked(l),lg=S.legend[l.id];
    out.push(`<div class="stop" style="--x:${x}px">${cur?`<span class="go-tag">Start</span>`:lk&&li===0?`<button class="jump" data-j="${ui}">Jump here?</button>`:""}<button class="node${cur?" cur":""}${lg?" gold":""}${lk?" lk":""}${l.review?" rev":""}" data-l="${l.id}" aria-expanded="${popNode===l.id}" aria-label="${esc(u.name)}, ${l.review?"unit review":"lesson "+(li+1)}${lg?", legendary":d?", done":lk?", locked":""}">${lg?CROWNI:l.review?TROPHY:d?CHECK:lk?LOCK:PLAY}</button></div>`);
    if(popNode===l.id)out.push(nodePop(l,u,ui,x))});
-  const q=SILLY[(ui*7)%SILLY.length];
-  return`<section class="unit" style="--uc:${gold?"#f7b500":c1};--ud:${gold?"#cc8e00":c2}"><div class="uh"><div><a class="uback" href="#sections">‹ Section ${si+1}, Unit ${k+1}${gold?" · Legendary":""}</a><h2>${esc(u.name)}</h2></div><button class="guide" data-guide="${ui}" aria-label="Guidebook for ${esc(u.name)}">${BOOK}<span>Guidebook</span></button></div><div class="path">${out.join("")}${u.lessons.some(l=>l.id===popNode)?"":`<div class="pchar ${dir>0?"r":"l"}"><div class="pbub">${tapText(q[0])}<small>${esc(q[1])}</small></div>${CHAR[PATHCAST[ui%PATHCAST.length]]()}</div>`}</div></section>`};
+  const uc=UNITCAST[u.name],q=uc?[CAST[uc[0]].line,uc[1]]:SILLY[(ui*7)%SILLY.length],pc=uc?uc[0]:PATHCAST[ui%PATHCAST.length];
+  return`<section class="unit" style="--uc:${gold?"#f7b500":c1};--ud:${gold?"#cc8e00":c2}"><div class="uh"><div><a class="uback" href="#sections">‹ Section ${si+1}, Unit ${k+1}${gold?" · Legendary":""}</a><h2>${esc(u.name)}</h2></div><button class="guide" data-guide="${ui}" aria-label="Guidebook for ${esc(u.name)}">${BOOK}<span>Guidebook</span></button></div><div class="path">${out.join("")}${u.lessons.some(l=>l.id===popNode)?"":`<div class="pchar ${dir>0?"r":"l"}"><div class="pbub">${tapText(q[0])}<small>${esc(q[1])}</small></div>${CHAR[pc]()}</div>`}</div></section>`};
  const nx=SECS[si+1],nxLk=nx&&!unlocked(UNITS[nx.units[0]].lessons[0]);
  app.innerHTML=sec.units.map(unitHTML).join("")+(nx?`<section class="nextsec"><small>Up next · Section ${si+2} · ${esc(nx.lvl)}</small><h2>${esc(nx.n)}</h2><p>${esc(nx.can)}</p>${nxLk?`<button class="pri sj" data-j="${nx.units[0]}">Jump to section ${si+2}</button>`:`<button class="pri" data-vs="${si+1}">Go to section ${si+2}</button>`}<a class="chip" href="#sections">See all sections</a></section>`:`<p class="note">You've reached the top of the course. Konungleg frammistaða!</p>`);
 }
