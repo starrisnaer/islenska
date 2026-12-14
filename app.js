@@ -22,6 +22,10 @@ const SPK=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const SNAIL=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h15a4 4 0 0 0 4-4V9"/><circle cx="11" cy="12" r="6"/><path d="M11 12a2 2 0 1 1 2 2"/><path d="M19 5l1 4M23 6l-3 3"/></svg>`;
 const HEART=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z" fill="#dc1e35"/></svg>`;
 const FLAME=`<svg class="ic" viewBox="0 0 24 24"><path d="M12 2c.6 3.6 5.5 6 5.5 11.3A5.5 5.5 0 0 1 6.5 13.5C6.5 10.4 8.6 9 9 6.5c1.6 1.2 2.6 3 2.6 5 1.3-1.4 1.6-5 .4-9.5z" fill="currentColor"/></svg>`;
+const XMARK=`<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`;
+const BOOK=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 5.5C4 4.1 5.1 3 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5zM9 8h7"/></svg>`;
+const TARGET=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>`;
+const CLOCK=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
 const PLAYB=`<svg class="ic" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>`,PAUSE=`<svg class="ic" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>`;
 
 /* ---------- Saved state ---------- */
@@ -78,7 +82,7 @@ function pop(o,now){if(now)POPS.unshift(o);else POPS.push(o);showPop()}
 function showPop(){if(L||SP||!modal.hidden||!POPS.length)return;const o=POPS.shift();MACT=o.on||{};
  modal.innerHTML=`<div class="mdl ${o.cls||""}" role="dialog" aria-modal="true">${o.art?`<div class="mart">${o.art}</div>`:""}<h3>${o.title}</h3>${o.body?`<p>${o.body}</p>`:""}${o.extra||""}<div class="mbtns">${(o.btns||[["ok","Nice!","pri"]]).map(([id,l,c])=>`<button class="${c||""}" data-mb="${id}">${l}</button>`).join("")}</div></div>`;
  modal.hidden=false;if(o.sound)beep(true,true);const f=modal.querySelector("button");if(f)f.focus()}
-modal.addEventListener("click",e=>{const b=e.target.closest("[data-mb]");if(!b){if(e.target===modal&&!MACT.lock){modal.hidden=true;setTimeout(showPop,120)}return}const f=MACT[b.dataset.mb];modal.hidden=true;if(f)f();setTimeout(showPop,150)});
+modal.addEventListener("click",e=>{const sb=e.target.closest("[data-say]");if(sb){speak(sb.dataset.say,false,sb.dataset.v);return}const b=e.target.closest("[data-mb]");if(!b){if(e.target===modal&&!MACT.lock){modal.hidden=true;setTimeout(showPop,120)}return}const f=MACT[b.dataset.mb];modal.hidden=true;if(f)f();setTimeout(showPop,150)});
 
 /* ---------- Gems, boosts, chests ---------- */
 function giveBoost(min){S.boostUntil=Math.max(Date.now(),S.boostUntil)+min*6e4}
@@ -150,28 +154,45 @@ const levelOf=n=>SECS.filter(s=>n>=s.lo).pop();
 /* ---------- Header ---------- */
 function hud(){hStreak.textContent=curStreak();hXp.textContent=S.xp;hGems.textContent=S.gems;
  const b=document.getElementById("hBoost");if(boostOn()){b.hidden=false;b.textContent="2× "+Math.ceil((S.boostUntil-Date.now())/6e4)+"m"}else b.hidden=true;
- streakBtn.classList.toggle("frz",S.freezes>0);
- mute.innerHTML=S.mute?`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`:SPK}
+ streakBtn.classList.toggle("hasfrz",S.freezes>0);}
 let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)}
 const app=document.getElementById("app");
 
 /* ---------- Learn path ---------- */
-let openSec=null,lastCs=-1;
+let viewSec=null,lastCs=-1,popNode=null;
+const UCOL=[["#1a73d9","#1259a8"],["#e5323f","#b8202c"],["#14a38b","#0e7a68"],["#8a5cf5","#6a3fd1"],["#f29b11","#c47a06"],["#ce46a6","#a12f83"]];
+const PATHCAST=["queen","jess","lundi","sigga","bjossi","kottur"],OFF=[0,-48,-72,-48,0,48,72,48];
+const SILLY=DECKS["Silly sentences"].concat(DECKS["Silly sentences 2"],DECKS["Royal business"].slice(4));
+const curSec=()=>{const n=LESSONS.find(l=>!S.done[l.id]);return n?UNITS[n.ui].sec:SECS.length-1};
+function nodePop(l,u,ui,x){const regs=u.lessons.filter(z=>!z.review),k=regs.indexOf(l)+1,d=S.done[l.id],lg=S.legend[l.id];
+ const t=l.review?"Unit review":esc(u.name),sub=l.review?`Practise every word in ${esc(u.name)}`:`Lesson ${k} of ${regs.length}`;
+ if(!unlocked(l))return`<div class="npop lk" style="--x:${x}px"><b>${t}</b><p>Finish everything above to unlock this.</p>${l===u.lessons[0]?`<button data-j="${ui}">Jump here? +20 XP</button>`:""}</div>`;
+ if(!d)return`<div class="npop" style="--x:${x}px"><b>${t}</b><p>${sub}</p><button data-go="${l.id}">Start +${l.review?20:10} XP</button></div>`;
+ return`<div class="npop" style="--x:${x}px"><b>${t}</b><p>${lg?"Legendary! Practise it any time.":l.review?"Done! Review it again any time.":sub+" · done"}</p><button data-go="${l.id}">Practise +${l.review?20:10} XP</button>${!lg&&!l.review?`<button class="lgb" data-lg="${l.id}">Legendary +40 XP</button>`:""}</div>`}
 function learn(){
- const nxt=LESSONS.find(l=>!S.done[l.id]),dx=dayXp(),h=new Date().getHours(),hi=h<12?"Góðan daginn":h<18?"Halló":"Gott kvöld",q=pick(DECKS["Silly sentences"].concat(DECKS["Silly sentences 2"],DECKS["Royal business"].slice(4))),sc=score(),lv=levelOf(sc);
- const cs=nxt?UNITS[nxt.ui].sec:SECS.length-1;if(!openSec)openSec=new Set;if(cs!==lastCs){openSec.add(cs);lastCs=cs}
- const unitHTML=ui=>{const u=UNITS[ui],regs=u.lessons.filter(l=>!l.review),dn=u.lessons.filter(l=>S.done[l.id]).length,gold=regs.every(l=>S.legend[l.id]),num=`Unit ${SECS[u.sec].units.indexOf(ui)+1}`;
-  const nodes=[];u.lessons.forEach((l,li)=>{if(li===u.chestAt){const cid="c"+ui,ok=!!S.done[u.lessons[li-1].id],op=S.chests[cid];nodes.push(`<button class="chestn${op?" open":""}" data-c="${cid}"${!ok||op?" disabled":""} aria-label="Treasure chest${op?", opened":ok?"":", locked"}">${CHEST(op)}</button>`)}
-   const d=S.done[l.id],cur=l===nxt,lk=!unlocked(l),lg=S.legend[l.id];
-   nodes.push(`${cur?`<span class="go-tag">Start</span>`:""}<button class="node${cur?" cur":""}${lg?" gold":""}${l.review?" rev":""}" data-l="${l.id}"${lk?" disabled":""} aria-label="${esc(u.name)} ${l.review?"unit review":"lesson "+(li+1)}${lg?", legendary":d?", done":lk?", locked":""}">${lg?CROWNI:l.review?TROPHY:d?CHECK:lk?LOCK:PLAY}</button>${d&&!l.review?`<span class="stars">${[1,2,3].map(k=>STAR.replace('class="ic"',`class="ic${k<=d?" on":""}"`)).join("")}</span>`:l.review?`<span class="nlab">Unit review</span>`:""}`)});
-  return`<section class="unit"><div class="uh u${ui%3}${gold?" ugold":""}"><div><small>${num}${gold?" · Legendary":""}</small><h2>${esc(u.name)}</h2><p>${esc(u.sub)}</p>${!unlocked(u.lessons[0])?`<button class="jump" data-j="${ui}">Jump here?</button>`:""}</div><b>${dn} / ${u.lessons.length}</b></div><div class="path">${nodes.map((n,i)=>`<div class="stop" style="--x:${Math.round(Math.sin((i+ui*2)*1.1)*72)}px">${n}</div>`).join("")}</div></section>`};
- const secHTML=(s,si)=>{const open=openSec.has(si),ud=s.units.filter(ui=>UNITS[ui].lessons.every(l=>S.done[l.id])).length,all=ud===s.units.length,first=UNITS[s.units[0]].lessons[0],lk=!unlocked(first),st=all?"Complete":si===cs?"You are here":lk?"Locked":"";
-  return`<section class="secn${si===cs?" here":""}${lk?" lk":""}"><button class="sech" data-sec="${si}" aria-expanded="${open}"><div><small>Section ${si+1} · ${esc(s.lvl)} · Score ${s.lo}–${s.hi}${st?` · <em class="${all?"ok":""}">${st}</em>`:""}</small><h2>${esc(s.n)} <span>${esc(s.en)}</span></h2><p>${esc(s.can)}</p><i class="sbar2"><i style="width:${secFrac(s)*100}%"></i></i></div><b>${ud} / ${s.units.length}<span class="chev">${open?"−":"+"}</span></b></button>${lk?`<button class="jump sj" data-j="${s.units[0]}">Jump to section ${si+1}?</button>`:""}${open?s.units.map(unitHTML).join(""):""}</section>`};
- const bt=nxt?`${Object.keys(S.done).length?"Continue":"Start"}: ${UNITS[nxt.ui].name}, ${nxt.review?"unit review":"lesson "+(nxt.li+1)}`:"Practise a random lesson";
- const ql=quests().list,qd=ql.filter(x=>x.done).length;
- app.innerHTML=`<section class="hero"><svg class="bgm" viewBox="0 0 600 100" preserveAspectRatio="none"><path d="M0 100V70l60-30 40 20 70-45 50 35 60-20 50 30 80-50 60 35 70-20 60 30v45z" fill="#fff"/></svg><div class="hin">${AV}<div><h1>${hi}, Queen!</h1><p class="quip">Queen says: “${esc(q[0])}” <span>${esc(q[1])}</span></p><a class="scp" href="#profile">Íslenska Score <b>${sc}</b> · ${esc(lv.lvl)}</a><p>Daily goal: ${S.goal} XP</p><div class="goal"><i style="width:${Math.min(100,dx/S.goal*100)}%"></i></div><small>${dx} / ${S.goal} XP today${dx>=S.goal?" · goal reached!":""}</small><button data-l="${(nxt||pick(REG)).id}">${esc(bt)}</button></div></div></section>
- <a class="qstrip" href="#quests"><span>Daily quests</span><b>${qd} / 3 done</b><i style="--p:${qd/3*100}%"></i></a>`+SECS.map(secHTML).join("")+`<p class="note">Progress is saved on this device.</p>`;
+ const nxt=LESSONS.find(l=>!S.done[l.id]),cs=curSec();if(cs!==lastCs){viewSec=cs;lastCs=cs}
+ const si=viewSec,sec=SECS[si];
+ const unitHTML=(ui,k)=>{const u=UNITS[ui],[c1,c2]=UCOL[ui%UCOL.length],gold=u.lessons.filter(l=>!l.review).every(l=>S.legend[l.id]),dir=k%2?-1:1;let i=0;const out=[];
+  u.lessons.forEach((l,li)=>{
+   if(li===u.chestAt){const cid="c"+ui,ok=!!S.done[u.lessons[li-1].id],op=S.chests[cid];out.push(`<div class="stop" style="--x:${OFF[i++%8]*dir}px"><button class="chestn${op?" open":""}" data-c="${cid}"${!ok||op?" disabled":""} aria-label="Treasure chest${op?", opened":ok?"":", locked"}">${CHEST(op)}</button></div>`)}
+   const x=OFF[i++%8]*dir,d=S.done[l.id],cur=l===nxt,lk=!unlocked(l),lg=S.legend[l.id];
+   out.push(`<div class="stop" style="--x:${x}px">${cur?`<span class="go-tag">Start</span>`:lk&&li===0?`<button class="jump" data-j="${ui}">Jump here?</button>`:""}<button class="node${cur?" cur":""}${lg?" gold":""}${lk?" lk":""}${l.review?" rev":""}" data-l="${l.id}" aria-expanded="${popNode===l.id}" aria-label="${esc(u.name)}, ${l.review?"unit review":"lesson "+(li+1)}${lg?", legendary":d?", done":lk?", locked":""}">${lg?CROWNI:l.review?TROPHY:d?CHECK:lk?LOCK:PLAY}</button></div>`);
+   if(popNode===l.id)out.push(nodePop(l,u,ui,x))});
+  const q=SILLY[(ui*7)%SILLY.length];
+  return`<section class="unit" style="--uc:${gold?"#f7b500":c1};--ud:${gold?"#cc8e00":c2}"><div class="uh"><div><a class="uback" href="#sections">‹ Section ${si+1}, Unit ${k+1}${gold?" · Legendary":""}</a><h2>${esc(u.name)}</h2></div><button class="guide" data-guide="${ui}" aria-label="Guidebook for ${esc(u.name)}">${BOOK}<span>Guidebook</span></button></div><div class="path">${out.join("")}${u.lessons.some(l=>l.id===popNode)?"":`<div class="pchar ${dir>0?"r":"l"}"><div class="pbub">${tapText(q[0])}<small>${esc(q[1])}</small></div>${CHAR[PATHCAST[ui%PATHCAST.length]]()}</div>`}</div></section>`};
+ const nx=SECS[si+1],nxLk=nx&&!unlocked(UNITS[nx.units[0]].lessons[0]);
+ app.innerHTML=sec.units.map(unitHTML).join("")+(nx?`<section class="nextsec"><small>Up next · Section ${si+2} · ${esc(nx.lvl)}</small><h2>${esc(nx.n)}</h2><p>${esc(nx.can)}</p>${nxLk?`<button class="pri sj" data-j="${nx.units[0]}">Jump to section ${si+2}</button>`:`<button class="pri" data-vs="${si+1}">Go to section ${si+2}</button>`}<a class="chip" href="#sections">See all sections</a></section>`:`<p class="note">You've reached the top of the course. Konungleg frammistaða!</p>`);
 }
+function sections(){const sc=score(),lv=levelOf(sc),cs=curSec();
+ app.innerHTML=`<div class="sec"><div class="sechead"><a class="chip" href="#learn">‹ Back</a><div class="scorebox"><small>Íslenska Score</small><b>${sc}</b><span>${esc(lv.lvl)}</span></div></div>${SECS.map((s,si)=>{const ud=s.units.filter(ui=>UNITS[ui].lessons.every(l=>S.done[l.id])).length,all=ud===s.units.length,lk=!unlocked(UNITS[s.units[0]].lessons[0]),st=all?"Complete":si===cs?"You are here":lk?"":"In progress";
+  const btn=si===cs?`<button class="pri" data-vs="${si}">Continue</button>`:all?`<button data-vs="${si}">Review</button>`:lk?`<button class="pri sj" data-j="${s.units[0]}">Jump to section ${si+1}</button><button data-vs="${si}">See details</button>`:`<button class="pri" data-vs="${si}">Continue</button>`;
+  return`<div class="scd${si===cs?" here":""}${all?" done":""}${lk?" lk":""}"><div class="scl"><small>Section ${si+1} · ${esc(s.lvl)} · Score ${s.lo}–${s.hi}${st?" · "+st:""}</small><h2>${esc(s.n)}</h2><p class="sen">${esc(s.en)}</p><div class="qbar"><i style="width:${secFrac(s)*100}%"></i><span>${ud} / ${s.units.length} units</span></div><div class="scb">${btn}</div></div><div class="scr"><div class="pbub">${esc(s.can)}</div>${CHAR[PATHCAST[si%PATHCAST.length]]()}</div></div>`}).join("")}</div>`}
+function guide(ui){const u=UNITS[ui];pop({title:esc(u.name),body:`${u.ws.length} words and phrases. Tap the speaker to hear them.`,extra:`<div class="glist">${u.ws.map(w=>`<div class="grow"><button class="say" data-say="${esc(w.is)}" aria-label="Hear it">${SPK}</button><div><b>${esc(w.is)}</b><small>${esc(w.en)}</small></div></div>`).join("")}</div>`,btns:[["ok","Got it","pri"]]},true)}
+function side(){const el=document.getElementById("side");if(!el)return;const sc=score(),lv=levelOf(sc),dx=dayXp(),q=quests(),k=(new Date().getDate()*3)%SILLY.length;
+ el.innerHTML=`<a class="sbox scorec" href="#sections"><small>Íslenska Score</small><div><b>${sc}</b><span>${esc(lv.lvl)}</span></div><i class="sbar"><i style="width:${sc/160*100}%"></i></i></a>
+ <div class="sbox"><div class="sbh"><h3>Daily goal</h3><a href="#profile">Edit</a></div><div class="goalrow">${BOLT}<div class="qbar"><i style="width:${Math.min(100,dx/S.goal*100)}%"></i><span>${dx} / ${S.goal} XP</span></div></div></div>
+ <div class="sbox"><div class="sbh"><h3>Daily quests</h3><a href="#quests">View all</a></div>${q.list.map(it=>{const d=QDEF(it.id);return`<div class="sq2"><span>${it.done?CHECK:BOLT}</span><div><b>${esc(d.t(it.n))}</b><div class="qbar sm"><i style="width:${it.p/it.n*100}%"></i><span>${it.p} / ${it.n}</span></div></div></div>`}).join("")}</div>
+ <div class="sbox quipc">${AV}<div class="pbub">${tapText(SILLY[k][0])}<small>${esc(SILLY[k][1])}</small></div></div>`}
 function lessonMenu(l){const u=UNITS[l.ui];
  if(l.review)return pop({art:`<span class="bigic">${TROPHY}</span>`,title:`${esc(u.name)}: unit review`,body:"Practise every word from this unit again.",btns:[["go","Start review (+20 XP)","pri"],["x","Cancel",""]],on:{go:()=>startLesson(l.id,"review")}},true);
  pop({art:`<span class="bigic${S.legend[l.id]?" gold":""}">${S.legend[l.id]?CROWNI:CHECK}</span>`,title:`${esc(u.name)}, lesson ${l.li+1}`,body:S.legend[l.id]?"This lesson is Legendary. Practise it any time.":"Practise again, or go Legendary: all typing and listening, no hints, 3 mistakes allowed. Pass it and the lesson turns gold.",
@@ -211,8 +232,8 @@ function lessonView(){
  if(L.fail){const isJ=L.mode==="jump";app.innerHTML=`<div class="lesson"><div class="center">${AV}<h2>Not this time, Queen</h2><p>${isJ?`That was more than ${LIVES} mistakes, so ${esc(UNITS[L.jump].name)} stays locked for now.`:`Legendary allows ${LIVES} mistakes. So close!`} Try again whenever you like.</p><button class="pri" ${isJ?`data-j="${L.jump}"`:`data-lg="${L.l.id}"`}>Try again</button><button id="home">Back to the path</button></div></div>`;return}
  if(L.fin){const f=L.fin,tm=`${Math.floor(f.sec/60)}:${String(f.sec%60).padStart(2,"0")}`;
   app.innerHTML=`<div class="lesson"><div class="center">${f.mode==="legend"?`<span class="bigic gold">${CROWNI}</span>`:AV}<h2>${f.mode==="jump"?"You jumped ahead!":f.mode==="legend"?"Legendary!":f.mode==="review"?"Unit review complete!":f.perfect?"Perfect lesson!":"Lesson complete!"}</h2><p>${f.mode==="jump"?`${esc(UNITS[L.jump].name)} is unlocked. Big brain energy, Queen. `:f.mode==="legend"?"That lesson is gold now. ":""}${f.goal?"You reached your daily goal. ":""}${pick(PROUD)}</p>
-  <div class="tiles"><div class="stat"><b>+${f.xp}</b><span>XP${f.boost?" (2× boost)":""}</span></div><div class="stat"><b>+${f.gems}</b><span>gems</span></div><div class="stat"><b>${f.acc}%</b><span>accuracy</span></div><div class="stat"><b>${tm}</b><span>time</span></div></div>
-  ${f.cb?`<p class="cbx">${FLAME} Combo bonus: +${f.cb} XP for ${f.maxCombo} in a row</p>`:""}<button class="pri" id="home" style="min-width:240px">Continue</button></div></div>`;return}
+  <div class="tiles"><div class="stat sx"><b>${f.boost?"2× XP":"Total XP"}</b><span>${BOLT}${f.xp}</span></div><div class="stat sg"><b>Gems</b><span>${GEM}${f.gems}</span></div><div class="stat sa"><b>${f.acc>=95?"Amazing":f.acc>=80?"Good":"Accuracy"}</b><span>${TARGET}${f.acc}%</span></div><div class="stat stt"><b>${f.sec<90?"Speedy":"Time"}</b><span>${CLOCK}${tm}</span></div></div>
+  ${f.cb?`<p class="cbx">${FLAME} Combo bonus: +${f.cb} XP for ${f.maxCombo} in a row</p>`:""}</div><div class="foot"><div class="fin"><div></div><button class="go" id="home">Continue</button></div></div></div>`;return}
  const s=L.steps[L.i];let body="",ready=false;const tag=MODEL[L.mode]&&L.i===0?`<p class="jt">${MODEL[L.mode]}${L.test?`: ${LIVES} mistakes allowed${L.mode==="legend"?", no hints":""}`:""}</p>`:"";
  if(s.t==="intro"){body=`<p class="kind">New word</p>${P(`<b class="big">${multi(s.w)?tapText(s.w.is):esc(s.w.is)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<p class="note" style="text-align:start">Say it out loud a couple of times, then continue.</p>`}
  else if(s.o){const toIs=s.t==="mcEn";body=`${tag}<p class="kind">${toIs?"Which one means this?":"What does this mean?"}</p>${P(`<b class="big">${toIs?esc(s.w.en):tapText(s.w.is,L.hints)}</b>`,toIs?"":s.w.is)}<div class="opts">${s.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===s.w?" right":""}${L.checked&&L.sel===i&&o!==s.w?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(toIs?o.is:o.en)}</button>`).join("")}</div>`;ready=L.sel!==null}
@@ -220,12 +241,12 @@ function lessonView(){
  else if(s.t==="build"||s.t==="lbuild"){body=`${tag}${s.t==="lbuild"?`<p class="kind">Tap what you hear</p><div class="lis">${AV}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Translate this sentence</p>${P(`<b class="big">${esc(s.w.en)}</b>`)}`}<div class="ansline">${L.built.map((bi,k)=>`<button class="tile" data-u="${k}"${L.checked?" disabled":""}>${esc(s.b[bi])}</button>`).join("")}</div><div class="bank">${s.b.map((t,bi)=>{const u=L.built.includes(bi);return`<button class="tile${u?" used":""}" data-b="${bi}"${u||L.checked?" disabled":""}>${esc(t)}</button>`}).join("")}</div>`;ready=L.built.length>0}
  else{const m=L.m,col=side=>(side==="L"?m.L:m.R).map((w,i)=>{const d=m.done.has(w),sl=(side==="L"?m.a:m.b)===w,bd=m.bad&&m.bad[side]===w;return`<button class="tile mt${d?" used":""}${sl?" sel":""}${bd?" wrong":""}" data-m="${side}${i}"${d?" disabled":""}>${esc(side==="L"?w.is:w.en)}</button>`}).join("");body=`${tag}<p class="kind">Tap the matching pairs</p><div class="match"><div>${col("L")}</div><div>${col("R")}</div></div>`}
  let foot;
- if(L.checked){const ok=L.res,ans=s.w?(s.t==="mcIs"?s.w.en:s.w.is):"";foot=`<div class="foot ${ok?"ok":"no"}"><div class="fin"><div><h3>${ok?pick(PRAISE):pick(OOPS)}${L.cmsg?` <span class="cpill">${FLAME}${L.cmsg}</span>`:""}</h3><p>${ok?(s.w?`${esc(s.w.is)} = ${esc(s.w.en)}`:"All pairs matched."):(L.note||`Correct answer: <b>${esc(ans)}</b>`)}</p></div><button class="${ok?"go":"bad"}" id="cont">Continue</button></div></div>`}
- else if(s.t==="intro")foot=`<div class="foot"><div class="fin"><div></div><button class="pri" id="cont">Continue</button></div></div>`;
- else if(s.t==="match")foot=`<div class="foot"><div class="fin"><div class="note" style="margin:0;text-align:start">Match all four pairs</div><button class="pri" disabled>Check</button></div></div>`;
- else foot=`<div class="foot"><div class="fin"><div></div><button class="pri" id="chk"${ready?"":" disabled"}>Check</button></div></div>`;
+ if(L.checked){const ok=L.res,ans=s.w?(s.t==="mcIs"?s.w.en:s.w.is):"";foot=`<div class="foot ${ok?"ok":"no"}"><div class="fin"><div class="fmsg"><span class="fic">${ok?CHECK:XMARK}</span><div><h3>${ok?pick(PRAISE):pick(OOPS)}${L.cmsg?` <span class="cpill">${FLAME}${L.cmsg}</span>`:""}</h3><p>${ok?(s.w?`${esc(s.w.is)} = ${esc(s.w.en)}`:"All pairs matched."):(L.note||`Correct answer: <b>${esc(ans)}</b>`)}</p></div></div><button class="${ok?"go":"bad"}" id="cont">Continue</button></div></div>`}
+ else if(s.t==="intro")foot=`<div class="foot"><div class="fin"><div></div><button class="go" id="cont">Continue</button></div></div>`;
+ else if(s.t==="match")foot=`<div class="foot"><div class="fin"><div></div><button class="go" disabled>Check</button></div></div>`;
+ else foot=`<div class="foot"><div class="fin"><button class="skip" id="skip">Skip</button><button class="go" id="chk"${ready?"":" disabled"}>Check</button></div></div>`;
  const hot=S.combo>=5,prog=(L.test?L.i:L.good)/L.total*100;
- app.innerHTML=`<div class="lesson${L.mode==="legend"?" lgd":""}"><div class="ltop"><button id="quit" aria-label="Quit lesson">✕</button><div class="meter${hot?" hot":""}"><i style="width:${prog}%"></i></div>${S.combo>=2?`<span class="combo${hot?" hot":""}" title="Answers in a row">${FLAME}${S.combo}</span>`:""}<span class="hp" title="${L.test?"Mistakes left":"Unlimited hearts"}">${HEART}${L.test?Math.max(0,LIVES-L.mistakes):"∞"}</span></div><div class="lbody">${body}</div>${foot}</div>${L.quit?`<div class="dlg"><div>${AV.replace('class="puf"','class="puf" style="width:90px;margin:auto"')}<h3>Wait, Queen, don't go!</h3><p>You'll lose your progress in this lesson.</p><button class="pri" id="stay">Keep learning</button><button id="home">End lesson</button></div></div>`:""}`;
+ app.innerHTML=`<div class="lesson${L.mode==="legend"?" lgd":""}"><div class="ltop"><button id="quit" aria-label="Quit lesson">${XMARK}</button><div class="meter${hot?" hot":""}"><i style="width:${prog}%"></i></div>${S.combo>=2?`<span class="combo${hot?" hot":""}" title="Answers in a row">${FLAME}${S.combo}</span>`:""}<span class="hp" title="${L.test?"Mistakes left":"Unlimited hearts"}">${HEART}${L.test?Math.max(0,LIVES-L.mistakes):"∞"}</span></div><div class="lbody">${body}</div>${foot}</div>${L.quit?`<div class="dlg"><div>${AV.replace('class="puf"','class="puf" style="width:90px;margin:auto"')}<h3>Wait, Queen, don't go!</h3><p>You'll lose your progress in this lesson.</p><button class="pri" id="stay">Keep learning</button><button id="home">End lesson</button></div></div>`:""}`;
  const ti=document.getElementById("ti");if(ti&&!L.checked){ti.focus();ti.setSelectionRange(ti.value.length,ti.value.length)}}
 function check(){const s=L.steps[L.i];if(L.checked)return;let ok=false;
  if(s.o){if(L.sel===null)return;ok=s.o[L.sel]===s.w}
@@ -235,6 +256,7 @@ function check(){const s=L.steps[L.i];if(L.checked)return;let ok=false;
  if(ok){L.good++;S.combo++;S.comboBest=Math.max(S.comboBest||0,S.combo);L.maxCombo=Math.max(L.maxCombo,S.combo);if(S.combo%5===0)L.cmsg=S.combo+" in a row!";ev("combo",S.combo);if(s.t==="listen"||s.t==="lbuild")ev("listen");if(!L.graded.has(s.w))grade(s.w,true)}
  else{L.mistakes++;S.combo=0;grade(s.w,false);if(!L.test)L.steps.push({t:s.t,w:s.w})}
  save();L.graded.add(s.w);beep(ok);if(!S.mute)speak(s.w.is);render()}
+function skip(){const s=L.steps[L.i];if(L.checked||!s.w)return;L.checked=true;L.res=false;L.mistakes++;S.combo=0;grade(s.w,false);if(!L.test)L.steps.push({t:s.t,w:s.w});L.graded.add(s.w);save();beep(false);render()}
 function next(){const s=L.steps[L.i];if(s.t==="intro")L.good++;L.i++;
  if(L.test&&L.mistakes>LIVES){L.fail=true;return render()}
  if(L.i>=L.steps.length)return finish();prep();render()}
@@ -290,17 +312,21 @@ function finishStory(){const s=SP.s,ra=SP.kind==="ra",boost=boostOn(),xp=addXp(r
 
 /* ---------- Quests, profile, shop, practice ---------- */
 function questsView(){const q=quests(),mk=mkey(),mc=S.mq[mk]||0,mi=new Date().getMonth(),hrs=Math.max(1,Math.ceil((new Date(new Date().setHours(24,0,0,0))-Date.now())/36e5)),got=S.mbadges.some(b=>b.m===mk);
- app.innerHTML=`<div class="sec"><h2>Daily quests</h2><p class="lead">New quests in ${hrs} hour${hrs>1?"s":""}. Finish all three for a bonus chest.</p><div class="qlist">${q.list.map(it=>{const d=QDEF(it.id);return`<div class="qc${it.done?" done":""}"><div><b>${esc(d.t(it.n))}</b><div class="qbar"><i style="width:${it.p/it.n*100}%"></i><span>${it.p} / ${it.n}</span></div></div><span class="qr">${it.done?CHECK:GEM+it.gem}</span></div>`}).join("")}
+ const dx=dayXp();app.innerHTML=`<div class="sec"><div class="qhero"><div><h1>Daily quests</h1><p>New quests in ${hrs} hour${hrs>1?"s":""}. Finish all three for a bonus chest.</p></div>${CHEST(q.bonus)}</div>
+ <div class="goalc">${BOLT}<div><b>Daily goal: ${S.goal} XP</b><div class="qbar"><i style="width:${Math.min(100,dx/S.goal*100)}%"></i><span>${dx} / ${S.goal} XP</span></div></div></div>
+ <h2>Today's quests</h2><div class="qlist">${q.list.map(it=>{const d=QDEF(it.id);return`<div class="qc${it.done?" done":""}"><div><b>${esc(d.t(it.n))}</b><div class="qbar"><i style="width:${it.p/it.n*100}%"></i><span>${it.p} / ${it.n}</span></div></div><span class="qr">${it.done?CHECK:GEM+it.gem}</span></div>`}).join("")}
  <div class="qc bonus${q.bonus?" done":""}"><div><b>Bonus chest</b><small>Complete all daily quests</small></div><span class="qr">${CHEST(q.bonus)}</span></div></div>
  <h2>Monthly quest</h2><div class="mq"><span class="mb">${BADGE(MCOL[mi],"scroll",0,got)}</span><div><b>${MBADGE[mi]}</b><p>Complete ${MQ_GOAL} daily quests in ${new Date().toLocaleString("en",{month:"long"})} to earn this badge and 100 gems.</p><div class="qbar"><i style="width:${Math.min(100,mc/MQ_GOAL*100)}%"></i><span>${mc} / ${MQ_GOAL}</span></div></div></div>
  ${boostOn()?`<p class="note">${BOLT} Double XP is on for ${Math.ceil((S.boostUntil-Date.now())/6e4)} more minutes.</p>`:""}</div>`}
 function profile(){const sc=score(),lv=levelOf(sc),learned=WORDS.filter(seen).length,joined=pd(S.joined||today()).toLocaleDateString("en",{month:"long",year:"numeric"});
- app.innerHTML=`<section class="prof"><div class="pava">${JESS(S.outfit)}</div><div><h1>Jessica</h1><p>Queen · learning Icelandic since ${joined}</p><a class="chip" href="#shop">${GEM} Shop and wardrobe</a></div></section>
- <div class="pstats"><div><span class="ico fl">${FLAME}</span><b>${curStreak()}</b><small>day streak</small></div><div><span class="ico">${BOLT}</span><b>${S.xp}</b><small>total XP</small></div><div><span class="ico">${GEM}</span><b>${S.gems}</b><small>gems</small></div><div><span class="ico">${CROWNI}</span><b>${Object.keys(S.legend).length}</b><small>legendary</small></div></div>
- <div class="score"><div><small>Íslenska Score</small><b>${sc}</b><span>${esc(lv.lvl)}</span></div><div class="sbar"><i style="width:${Math.min(100,sc/160*100)}%"></i></div><p>You can ${esc(lv.can.charAt(0).toLowerCase()+lv.can.slice(1))} The score climbs as you finish lessons, and finishing a section takes you to the top of its band. ${learned} of ${WORDS.length} words met so far.</p></div>
+ app.innerHTML=`<section class="pban"><div class="pava">${JESS(S.outfit)}</div></section><div class="pname"><h1>Jessica</h1><p>Queen · Joined ${joined}</p><a class="chip" href="#shop">${GEM} Shop and wardrobe</a></div>
+ <h2 class="ph">Statistics</h2><div class="pstats"><div><span class="ico fl">${FLAME}</span><div><b>${curStreak()}</b><small>Day streak</small></div></div><div><span class="ico">${BOLT}</span><div><b>${S.xp}</b><small>Total XP</small></div></div><div><span class="ico">${GEM}</span><div><b>${S.gems}</b><small>Gems</small></div></div><div><span class="ico">${CROWNI}</span><div><b>${Object.keys(S.legend).length}</b><small>Legendary</small></div></div></div>
+ <div class="score"><div><small>Íslenska Score</small><b>${sc}</b><span>${esc(lv.lvl)}</span></div><div class="sbar"><i style="width:${Math.min(100,sc/160*100)}%"></i></div><p>You can ${esc(lv.can.charAt(0).toLowerCase()+lv.can.slice(1))} ${learned} of ${WORDS.length} words met so far.</p></div>
  <h2 class="ph">Levels</h2><div class="ladder">${SECS.map(s=>`<div class="${s===lv?"on":sc>s.hi?"got":""}"><b>${s.lo}–${s.hi}</b><div><strong>${esc(s.lvl)}</strong><small>${esc(s.can)}</small></div></div>`).join("")}</div>
  <h2 class="ph">Achievements</h2><div class="achs">${ACH.map(a=>{const lvl=S.ach[a.id]||0,v=a.v(),nxt=a.lv[lvl],max=lvl>=a.lv.length;return`<div class="ach${lvl?"":" off"}">${BADGE(a.c,a.ic,a.lv.length>1&&lvl?lvl:0,lvl>0)}<div><b>${a.name}</b><small>${max?"Maxed out":esc(a.d(nxt))}</small>${max?"":`<div class="qbar sm"><i style="width:${Math.min(100,v/nxt*100)}%"></i><span>${Math.min(v,nxt)} / ${nxt}</span></div>`}</div></div>`}).join("")}</div>
- <h2 class="ph">Monthly badges</h2>${S.mbadges.length?`<div class="mbs">${S.mbadges.map(b=>`<div class="mbg">${BADGE(MCOL[b.i],"scroll",0)}<b>${esc(b.name)}</b><small>${esc(b.m)}</small></div>`).join("")}</div>`:`<p class="note" style="text-align:start">None yet. Finish ${MQ_GOAL} daily quests in a month to earn one.</p>`}`}
+ <h2 class="ph">Monthly badges</h2>${S.mbadges.length?`<div class="mbs">${S.mbadges.map(b=>`<div class="mbg">${BADGE(MCOL[b.i],"scroll",0)}<b>${esc(b.name)}</b><small>${esc(b.m)}</small></div>`).join("")}</div>`:`<p class="note" style="text-align:start">None yet. Finish ${MQ_GOAL} daily quests in a month to earn one.</p>`}
+ <h2 class="ph">Settings</h2><div class="sets"><div class="setr"><div><b>Sound effects</b><small>Chimes for right and wrong answers</small></div><button class="tgl${S.mute?"":" on"}" data-act="mute" role="switch" aria-checked="${!S.mute}" aria-label="Sound effects"><i></i></button></div><div class="setr"><div><b>Daily goal</b><small>XP to earn each day</small></div><div class="goals">${[[20,"Casual"],[50,"Regular"],[80,"Serious"],[120,"Intense"]].map(([g,n])=>`<button class="gl${S.goal===g?" on":""}" data-goal="${g}">${n}<small>${g} XP</small></button>`).join("")}</div></div></div>`}
+
 const SHOP=[{id:"freeze",name:"Streak freeze",desc:"Protects your streak for one missed day. You can hold 2.",cost:200,art:FREEZE},{id:"boost",name:"XP boost",desc:"Double XP for 30 minutes.",cost:150,art:BOLT}];
 const WARD=[{id:"top:lopi",name:"Lopapeysa",desc:"A proper Icelandic wool sweater.",cost:300},{id:"top:north",name:"Northern lights top",desc:"Glows green and purple.",cost:300},{id:"crown:silver",name:"Silver crown",desc:"Ice-queen energy.",cost:200},{id:"crown:rose",name:"Rose-gold crown",desc:"Soft, but still in charge.",cost:200},{id:"top:red",name:"Red jumper",desc:"The classic.",cost:0},{id:"crown:gold",name:"Gold crown",desc:"The original.",cost:0}];
 const owns=id=>WARD.find(w=>w.id===id).cost===0||S.owned[id];
@@ -356,21 +382,28 @@ document.addEventListener("click",e=>{if(!spop.hidden)toggleStreak(false);if(!e.
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!spop.hidden)toggleStreak(false);hideTip()}});
 
 /* ---------- Routing & events ---------- */
-const VIEWS={learn,stories,practice,review,sounds,words,quests:questsView,profile,shop};
-const TAB={review:"practice",sounds:"practice",words:"practice",shop:"profile"};
+const VIEWS={learn,sections,stories,practice,review,sounds,words,quests:questsView,profile,shop};
+const TAB={sections:"learn",review:"practice",sounds:"practice",words:"practice",shop:"profile"};
 const view=()=>VIEWS[location.hash.slice(1)]?location.hash.slice(1):"learn";
-function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));if(v==="review"&&!queue.length)buildQueue();VIEWS[v]();showPop()}
+function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a.ni").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));if(v==="review"&&!queue.length)buildQueue();VIEWS[v]();side();showPop()}
 function home(){L=null;SP=null;RA.pause();queue=[];if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
 function leaveStory(){SP=null;RA.pause();clearTimeout(raT);if(location.hash!=="#stories")location.hash="stories";else render();window.scrollTo(0,0)}
 app.addEventListener("change",e=>{if(e.target.id==="deck"){deck=e.target.value;queue=[];extra=false;render()}});
 app.addEventListener("input",e=>{if(e.target.id==="ti"){L.typed=e.target.value;const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}});
 app.addEventListener("submit",e=>{e.preventDefault();if(L&&!L.checked)check()});
-app.addEventListener("click",e=>{const b=e.target.closest("button,#card");if(!b||b.disabled)return;const d=b.dataset;
+app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.node")){popNode=null;render();if(!e.target.closest("button,#card"))return}
+ const b=e.target.closest("button,#card");if(!b||b.disabled)return;const d=b.dataset;
  if(d.tw){e.stopPropagation();return showTip(b)}
+ if(d.go)return startLesson(d.go);
+ if(d.vs!==undefined){viewSec=+d.vs;popNode=null;if(location.hash==="#learn"||!location.hash)render();else location.hash="learn";window.scrollTo(0,0);return}
+ if(d.guide!==undefined)return guide(+d.guide);
+ if(d.act==="mute"){S.mute=!S.mute;save();return render()}
+ if(d.goal){S.goal=+d.goal;save();return render()}
+ if(b.id==="skip")return skip();
  if(d.sec!==undefined){const k=+d.sec;openSec.has(k)?openSec.delete(k):openSec.add(k);return render()}
  if(d.say!==undefined){e.stopPropagation();const now=Date.now(),sl=d.say===lastSay&&now-lastAt<4000&&!lastSlow;lastSay=d.say;lastAt=now;lastSlow=sl;speak(d.say,sl,d.v);return}
  if(d.slow!==undefined){e.stopPropagation();lastSay=d.slow;lastAt=Date.now();lastSlow=true;speak(d.slow,true,d.v);return}
- if(d.l){const l=LESSONS.find(x=>x.id===d.l);if(l&&S.done[l.id]&&!b.closest(".hero"))return lessonMenu(l);return startLesson(d.l)}
+ if(d.l){popNode=popNode===d.l?null:d.l;return render()}
  if(d.j!==undefined)return startJump(+d.j);
  if(d.lg)return startLesson(d.lg,"legend");
  if(d.c)return openChest(d.c);
@@ -400,7 +433,6 @@ app.addEventListener("click",e=>{const b=e.target.closest("button,#card");if(!b|
  if(b.id==="good")return answer(true);
  if(b.id==="dir"){dir=dir==="is"?"en":"is";flipped=false;return review()}
  if(b.id==="more"){extra=true;buildQueue();return review()}});
-document.getElementById("mute").addEventListener("click",()=>{S.mute=!S.mute;save();hud()});
 document.getElementById("gemBtn").addEventListener("click",()=>{if(L||SP)return;location.hash="shop"});
 document.addEventListener("keydown",e=>{if(!modal.hidden)return;
  if(SP&&!SP.fin&&e.key==="Enter"){const n=document.getElementById("snext")||document.getElementById("rnext");if(n&&!n.disabled){e.preventDefault();n.click()}return}
@@ -411,7 +443,7 @@ document.addEventListener("keydown",e=>{if(!modal.hidden)return;
   return}
  if(view()!=="review"||e.target.closest("input,select")||qi>=queue.length)return;
  if(e.key===" "){e.preventDefault();flip()}else if(flipped&&e.key==="ArrowLeft")answer(false);else if(flipped&&e.key==="ArrowRight")answer(true)});
-window.addEventListener("hashchange",()=>{L=null;SP=null;RA.pause();render();window.scrollTo(0,0)});
+window.addEventListener("hashchange",()=>{L=null;SP=null;popNode=null;RA.pause();render();window.scrollTo(0,0)});
 setInterval(()=>{if(!L&&!SP)hud()},30e3);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();lostPop();if(!L&&!SP)render()}});
 
