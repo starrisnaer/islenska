@@ -251,6 +251,17 @@ const KB=[["á","é","í","ó","ú","ý"],["q","w","e","r","t","y","u","i","o","
 const ansBox=()=>`<div id="ta" class="kbin${L.checked?" off":""}" role="textbox" aria-label="Your answer" aria-readonly="true">${L.typed?esc(L.typed):`<span class="ph">Type in Icelandic</span>`}${L.checked?"":`<i class="caret"></i>`}</div>`;
 const kbHTML=()=>ansBox();
 const kbKeys=()=>(`<div class="kb">${KB.map(r=>`<div>${r.map(k=>`<button data-kb="${k}" class="${k==="⌫"?"kdel":k===" "?"kspace":k.length&&"áéíóúý".includes(k)?"kacc":""}" aria-label="${k==="⌫"?"Delete":k===" "?"Space":k}">${k===" "?"space":k}</button>`).join("")}</div>`).join("")}</div>`);
+/* Key feel, like the iPhone keyboard: a little tap you can feel and a pop-up of the letter above your finger.
+   Phones that allow it vibrate; Safari on iPhone (iOS 18+) gives a light tap when a hidden switch is toggled. */
+const hapSw=(()=>{try{const l=document.createElement("label");l.setAttribute("aria-hidden","true");l.style.cssText="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);return l}catch(e){return null}})();
+function haptic(){try{if(navigator.vibrate&&!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){navigator.vibrate(8);return}if(hapSw)hapSw.click()}catch(e){}}
+const kpop=document.createElement("div");kpop.id="kpop";kpop.hidden=true;document.body.appendChild(kpop);let kpopT;
+function keyDown(b){haptic();const k=b.dataset.kb;b.classList.add("down");if(k.length!==1||k===" "||k==="⌫"){kpop.hidden=true;return}
+ const r=b.getBoundingClientRect(),w=Math.max(r.width+18,50),h=r.height+52;clearTimeout(kpopT);kpop.textContent=k;kpop.hidden=false;
+ kpop.style.width=w+"px";kpop.style.height=h+"px";kpop.style.left=Math.max(2,Math.min(innerWidth-w-2,r.left+r.width/2-w/2))+"px";kpop.style.top=(r.bottom-h)+"px"}
+function keyUp(){document.querySelectorAll(".kb button.down").forEach(x=>x.classList.remove("down"));clearTimeout(kpopT);kpopT=setTimeout(()=>{kpop.hidden=true},60)}
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".kb button");if(b)keyDown(b)},{passive:true});
+for(const t of["pointerup","pointercancel"])document.addEventListener(t,keyUp,{passive:true});
 function kbType(k){if(!L||L.checked)return;L.typed=k==="⌫"?L.typed.slice(0,-1):(L.typed+k).replace(/^ +/,"").replace(/  +/g," ");const a=document.getElementById("ta");if(a)a.outerHTML=ansBox();const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}
 /* who presents each exercise: a different character each time (never the same twice in a row) */
 const LCAST=["queen","sigga","bjossi","lundi","kottur","gunna","alfrun","krummi"];

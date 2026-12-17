@@ -200,7 +200,10 @@ input[type=text]{width:100%;font:inherit;font-size:20px;font-weight:700;padding:
 .kb>div{display:flex;gap:4px;justify-content:center}
 @media(min-width:640px){.kb{max-width:620px;margin:-4px auto 12px}}
 .kb button{flex:1 1 0;min-width:0;height:44px;padding:0;font-size:20px;font-weight:700;text-transform:none;letter-spacing:0;border-radius:9px;touch-action:manipulation}
-.kb button:active{transform:translateY(2px);box-shadow:none}
+.kb button:active,.kb button.down{transform:translateY(2px);box-shadow:none}
+.kb button.down{background:var(--line)}
+#kpop{position:fixed;z-index:60;pointer-events:none;display:flex;justify-content:center;padding-top:6px;font-size:38px;font-weight:600;line-height:1.1;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px 12px 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#kpop[hidden]{display:none}
 .kb .kacc{color:var(--sky)}
 .kb .kdel{flex:1.6 1 0;font-size:18px}
 .kb .kspace{max-width:70%;flex:6 1 0;height:38px;font-size:15px;color:var(--soft)}
