@@ -247,10 +247,12 @@ const enHints=(en,w,on)=>{if(!on||!w)return esc(en);const iw=[...new Set([w.is,.
   return m.length?`<button class="tw" data-tw="en" data-tip="${esc(m.join(", "))}">${esc(tok)}</button>`:esc(tok)}).join("")};
 /* On phones and tablets: our own Icelandic keyboard, so the phone's keyboard never pops up */
 const TOUCH=()=>matchMedia("(pointer:coarse)").matches;
-const KB=[["á","é","í","ó","ú","ý"],["q","w","e","r","t","y","u","i","o","p","ð"],["a","s","d","f","g","h","j","k","l","æ","ö"],["z","x","c","v","b","n","m","þ","⌫"],[" "]];
+/* Normal US layout. Icelandic letters live under a long press, like on the iPhone: hold, slide, let go. */
+const KB=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j","k","l"],["z","x","c","v","b","n","m","⌫"],[" "]];
+const KALT={a:"aáæ",e:"eé",i:"ií",o:"oóö",u:"uú",y:"yý",d:"dð",t:"tþ"};
 const ansBox=()=>`<div id="ta" class="kbin${L.checked?" off":""}" role="textbox" aria-label="Your answer" aria-readonly="true">${L.typed?esc(L.typed):`<span class="ph">Type in Icelandic</span>`}${L.checked?"":`<i class="caret"></i>`}</div>`;
 const kbHTML=()=>ansBox();
-const kbKeys=()=>(`<div class="kb">${KB.map(r=>`<div>${r.map(k=>`<button data-kb="${k}" class="${k==="⌫"?"kdel":k===" "?"kspace":k.length&&"áéíóúý".includes(k)?"kacc":""}" aria-label="${k==="⌫"?"Delete":k===" "?"Space":k}">${k===" "?"space":k}</button>`).join("")}</div>`).join("")}</div>`);
+const kbKeys=()=>(`<div class="kb">${KB.map((r,ri)=>`<div${ri===1?' class="kmid"':""}>${r.map(k=>`<button data-kb="${k}" class="${k==="⌫"?"kdel":k===" "?"kspace":""}" aria-label="${k==="⌫"?"Delete":k===" "?"Space":k}${KALT[k]?", hold for "+[...KALT[k].slice(1)].join(" "):""}">${k===" "?"space":k}${KALT[k]?`<i class="khint">${KALT[k].slice(1)}</i>`:""}</button>`).join("")}</div>`).join("")}</div>`);
 /* Key feel, like the iPhone keyboard: a little tap you can feel and a pop-up of the letter above your finger.
    Phones that allow it vibrate; Safari on iPhone (iOS 18+) gives a light tap when a hidden switch is toggled. */
 /* iPhone: Safari (iOS 18+) taps the Taptic Engine when a switch is toggled, but only inside a real click (finger up), not on touch-down. */
@@ -258,12 +260,29 @@ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="Mac
 function haptic(){try{if(!IOS&&navigator.vibrate){navigator.vibrate(8);return}
  const l=document.createElement("label");l.setAttribute("aria-hidden","true");l.style.display="none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);document.head.appendChild(l);l.click();l.remove()}catch(e){}}
 const kpop=document.createElement("div");kpop.id="kpop";kpop.hidden=true;document.body.appendChild(kpop);let kpopT;
-function keyDown(b){if(!IOS)haptic();const k=b.dataset.kb;b.classList.add("down");if(k.length!==1||k===" "||k==="⌫"){kpop.hidden=true;return}
+const kalt=document.createElement("div");kalt.id="kalt";kalt.hidden=true;document.body.appendChild(kalt);
+/* KH: the key being held. eat: the click that follows a long press must not type the plain letter too. */
+let KH=null,eat=false;
+function keyDown(e,b){eat=false;keyEnd();if(!IOS)haptic();const k=b.dataset.kb;b.classList.add("down");
+ KH={b,k,id:e.pointerId,alt:null};
+ if(k==="⌫"){KH.t=setTimeout(()=>{if(!KH)return;eat=true;kbType("⌫");KH.rep=setInterval(()=>kbType("⌫"),90)},450)}
+ else if(KALT[k])KH.t=setTimeout(()=>altOpen(),380);
+ if(k.length!==1||k===" "||k==="⌫"){kpop.hidden=true;return}
  const r=b.getBoundingClientRect(),w=Math.max(r.width+18,50),h=r.height+52;clearTimeout(kpopT);kpop.textContent=k;kpop.hidden=false;
  kpop.style.width=w+"px";kpop.style.height=h+"px";kpop.style.left=Math.max(2,Math.min(innerWidth-w-2,r.left+r.width/2-w/2))+"px";kpop.style.top=(r.bottom-h)+"px"}
-function keyUp(){document.querySelectorAll(".kb button.down").forEach(x=>x.classList.remove("down"));clearTimeout(kpopT);kpopT=setTimeout(()=>{kpop.hidden=true},60)}
-document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".kb button");if(b)keyDown(b)},{passive:true});
+function altOpen(){if(!KH||!document.body.contains(KH.b))return;const o=[...KALT[KH.k]],r=KH.b.getBoundingClientRect(),cw=Math.max(r.width+6,40),pad=4,W=o.length*cw+pad*2,h=r.height+10;
+ const cx=r.left+r.width/2,rightSide=cx>innerWidth/2;if(rightSide)o.reverse();
+ const left=Math.max(2,Math.min(innerWidth-W-2,rightSide?cx+cw/2+pad-W:cx-cw/2-pad));
+ kalt.innerHTML=o.map(c=>`<span>${c}</span>`).join("");kalt.style.cssText=`left:${left}px;top:${r.top-h-8}px;height:${h}px;padding:0 ${pad}px`;[...kalt.children].forEach(x=>x.style.width=cw+"px");
+ KH.alt={o,left:left+pad,cw,sel:o.indexOf(KH.k)};altMark();kpop.hidden=true;kalt.hidden=false;eat=true;haptic()}
+function altMark(){[...kalt.children].forEach((x,i)=>x.classList.toggle("on",i===KH.alt.sel))}
+function keyEnd(){if(!KH)return;clearTimeout(KH.t);clearInterval(KH.rep);KH=null;kalt.hidden=true}
+function keyUp(e){const h=KH;document.querySelectorAll(".kb button.down").forEach(x=>x.classList.remove("down"));clearTimeout(kpopT);kpopT=setTimeout(()=>{kpop.hidden=true},60);
+ if(h&&h.alt&&e.type==="pointerup"){const c=h.alt.o[h.alt.sel];keyEnd();kbType(c)}else keyEnd()}
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".kb button");if(b)keyDown(e,b)},{passive:true});
+document.addEventListener("pointermove",e=>{if(!KH||!KH.alt||e.pointerId!==KH.id)return;const a=KH.alt,i=Math.max(0,Math.min(a.o.length-1,Math.floor((e.clientX-a.left)/a.cw)));if(i!==a.sel){a.sel=i;altMark()}},{passive:true});
 for(const t of["pointerup","pointercancel"])document.addEventListener(t,keyUp,{passive:true});
+document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".kb"))e.preventDefault()});
 function kbType(k){if(!L||L.checked)return;L.typed=k==="⌫"?L.typed.slice(0,-1):(L.typed+k).replace(/^ +/,"").replace(/  +/g," ");const a=document.getElementById("ta");if(a)a.outerHTML=ansBox();const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}
 /* who presents each exercise: a different character each time (never the same twice in a row) */
 const LCAST=["queen","sigga","bjossi","lundi","kottur","gunna","alfrun","krummi"];
@@ -486,7 +505,7 @@ app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.
  if(b.id==="chk")return check();
  if(b.id==="cont")return next();
  if(d.o!==undefined){L.sel=+d.o;return render()}
- if(d.kb!==undefined){if(IOS)haptic();return kbType(d.kb)}
+ if(d.kb!==undefined){if(eat){eat=false;return}if(IOS)haptic();return kbType(d.kb)}
  if(d.k){const i=document.getElementById("ti"),s=i.selectionStart??i.value.length,en=i.selectionEnd??s;i.value=i.value.slice(0,s)+d.k+i.value.slice(en);L.typed=i.value;document.getElementById("chk").disabled=false;i.focus();i.setSelectionRange(s+1,s+1);return}
  if(d.b!==undefined){L.built.push(+d.b);return render()}
  if(d.u!==undefined){L.built.splice(+d.u,1);return render()}

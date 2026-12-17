@@ -199,14 +199,19 @@ input[type=text]{width:100%;font:inherit;font-size:20px;font-weight:700;padding:
 .haskb .foot{padding-top:12px}
 .kb>div{display:flex;gap:4px;justify-content:center}
 @media(min-width:640px){.kb{max-width:620px;margin:-4px auto 12px}}
-.kb button{flex:1 1 0;min-width:0;height:44px;padding:0;font-size:20px;font-weight:700;text-transform:none;letter-spacing:0;border-radius:9px;touch-action:manipulation}
+.kb button{position:relative;flex:1 1 0;min-width:0;max-width:calc((100% - 36px)/10);height:46px;padding:0;font-size:21px;font-weight:600;text-transform:none;letter-spacing:0;border-radius:9px;touch-action:none;-webkit-touch-callout:none}
+.kb .kmid{padding:0 calc((100% - 36px)/20)}
+.kb .khint{position:absolute;top:2px;right:4px;font-style:normal;font-size:9px;font-weight:700;line-height:1;color:var(--mute);letter-spacing:-.5px}
+#kalt{position:fixed;z-index:61;display:flex;align-items:center;pointer-events:none;background:var(--bg);border:2px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#kalt[hidden]{display:none}
+#kalt span{display:flex;align-items:center;justify-content:center;height:calc(100% - 8px);border-radius:8px;font-size:26px;font-weight:600;color:var(--ink)}
+#kalt span.on{background:var(--sky);color:#fff}
 .kb button:active,.kb button.down{transform:translateY(2px);box-shadow:none}
 .kb button.down{background:var(--line)}
 #kpop{position:fixed;z-index:60;pointer-events:none;display:flex;justify-content:center;padding-top:6px;font-size:38px;font-weight:600;line-height:1.1;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px 12px 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #kpop[hidden]{display:none}
-.kb .kacc{color:var(--sky)}
-.kb .kdel{flex:1.6 1 0;font-size:18px}
-.kb .kspace{max-width:70%;flex:6 1 0;height:38px;font-size:15px;color:var(--soft)}
+.kb .kdel{flex:1.5 1 0;max-width:none;font-size:18px}
+.kb .kspace{max-width:62%;flex:6 1 0;height:38px;font-size:15px;color:var(--soft)}
 .keys button{min-width:46px;font-size:19px;padding:6px 10px;text-transform:none}
 .ansline{min-height:124px;display:flex;flex-wrap:wrap;gap:12px 8px;padding:6px 0;align-content:flex-start;background:repeating-linear-gradient(to bottom,transparent 0,transparent 58px,var(--line) 58px,var(--line) 60px)}
 .bank{display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:center;margin-top:28px}
