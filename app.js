@@ -113,7 +113,7 @@ function lostPop(){if(!canRepair()||S.lostSeen===today())return;S.lostSeen=today
  pop({art:`<span class="bigflame cold">${FLAME}</span>`,title:`Your ${S.lost.n}-day streak ended`,body:`Even queens miss a day. You can repair it for the next couple of days.`,btns:[["fix",freeRepair()?"Repair for free (1 a month)":`Repair for 350 ${GEM}`,"pri"],["no","Not now",""]],on:{fix:repair}})}
 
 /* ---------- Quests ---------- */
-const QPOOL=[{id:"combo",t:n=>`Get ${n} in a row`,n:[10,15,20],ev:"combo",max:1},{id:"lessons",t:n=>`Complete ${n} lessons`,n:[2,3],ev:"lesson"},{id:"perfect",t:n=>`Finish ${n} perfect lesson${n>1?"s":""}`,n:[1,2],ev:"perfect"},{id:"listen",t:n=>`Get ${n} listening answers right`,n:[5,10],ev:"listen"},{id:"review",t:n=>`Review ${n} flashcards`,n:[10,20],ev:"review"},{id:"story",t:()=>"Finish a story",n:[1],ev:"story"},{id:"radio",t:()=>"Listen to a radio episode",n:[1],ev:"radio"}];
+const QPOOL=[{id:"combo",t:n=>`Get ${n} in a row`,n:[10,15,20],ev:"combo",max:1},{id:"lessons",t:n=>`Complete ${n} lessons`,n:[2,3],ev:"lesson"},{id:"perfect",t:n=>`Finish ${n} perfect lesson${n>1?"s":""}`,n:[1,2],ev:"perfect"},{id:"listen",t:n=>`Get ${n} listening answers right`,n:[5,10],ev:"listen"},{id:"review",t:n=>`Match ${n} word pairs`,n:[10,20],ev:"review"},{id:"story",t:()=>"Finish a story",n:[1],ev:"story"},{id:"radio",t:()=>"Listen to a radio episode",n:[1],ev:"radio"}];
 const QXP={id:"xp",t:n=>`Earn ${n} XP`,n:[30,50,80],ev:"xp"};
 const QDEF=id=>id==="xp"?QXP:QPOOL.find(q=>q.id===id);
 function rng(seed){let a=hsh(seed)>>>0||1;a=parseInt(hsh(seed),16);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -359,22 +359,37 @@ function buy(id){const spend=c=>{if(S.gems<c){toast(`You need ${c-S.gems} more g
  else{const w=WARD.find(x=>x.id===id);if(!w)return;if(!owns(id)){if(!spend(w.cost))return;S.owned[id]=1;toast(`${w.name} unlocked`)}const[k,v]=id.split(":");S.outfit[k]=v}
  save();checkAch();render()}
 function practice(){const due=WORDS.filter(w=>seen(w)&&st(w).due<=Date.now()).length,gold=Object.keys(S.legend).length;
- app.innerHTML=`<div class="sec"><h2>Practice hub</h2><div class="hub"><a href="#review" class="hc"><b>Flashcards</b><span>${due} card${due===1?"":"s"} due for review</span></a><a href="#learn" class="hc gold"><b>Legendary</b><span>${gold} lesson${gold===1?"":"s"} gold. Tap any finished lesson on the path to go Legendary.</span></a><a href="#sounds" class="hc"><b>Sounds</b><span>How Icelandic letters sound</span></a><a href="#words" class="hc"><b>Word list</b><span>All ${WORDS.length} words and phrases, with audio</span></a></div></div>`}
+ app.innerHTML=`<div class="sec"><h2>Practice hub</h2><div class="hub"><a href="#match" class="hc"><b>Word match</b><span>Match ${MG_N} pairs, five at a time. ${due?`${due} word${due===1?"":"s"} due for review come first.`:"Your trickiest words come first."}</span></a><a href="#learn" class="hc gold"><b>Legendary</b><span>${gold} lesson${gold===1?"":"s"} gold. Tap any finished lesson on the path to go Legendary.</span></a><a href="#sounds" class="hc"><b>Sounds</b><span>How Icelandic letters sound</span></a><a href="#words" class="hc"><b>Word list</b><span>All ${WORDS.length} words and phrases, with audio</span></a></div></div>`}
 
-/* ---------- Review (flashcards), sounds, words ---------- */
-let deck="All",dir="is",queue=[],qi=0,flipped=false,extra=false;
-const pool=()=>deck==="All"?WORDS.filter(seen):WORDS.filter(w=>w.deck===deck&&seen(w));
-function buildQueue(){const now=Date.now();queue=shuffle(pool().filter(w=>extra||st(w).due<=now)).sort((a,b)=>st(a).box-st(b).box).slice(0,20);qi=0;flipped=false}
-const deckSel=()=>`<select id="deck" aria-label="Topic">${["All",...Object.keys(DECKS)].map(d=>`<option${d===deck?" selected":""}>${esc(d)}</option>`).join("")}</select>`;
-function review(){
- if(!pool().length){app.innerHTML=`<div class="bar">${deckSel()}</div><div class="center">${AV}<h2>Nothing to review yet</h2><p>Words show up here once you've met them in a lesson.</p><a class="note" href="#learn">Go to the lessons</a></div>`;return}
- if(qi>=queue.length){app.innerHTML=`<div class="bar">${deckSel()}</div><div class="center">${AV}<h2>Vel gert!</h2><p>Nothing left to review right now. Queen will bring words back when they're due.</p><button class="pri" id="more">Practise anyway</button></div>`;return}
- const w=queue[qi],front=dir==="is"?tapText(w.is):esc(w.en),back=dir==="is"?esc(w.en):esc(w.is),c=st(w);
- app.innerHTML=`<div class="bar">${deckSel()}<button id="dir">${dir==="is"?"Icelandic → English":"English → Icelandic"}</button></div><div class="rm"><i style="width:${qi/queue.length*100}%"></i></div>
- <div class="flip"><div class="card${flipped?" f":""}" id="card" tabindex="0" role="button" aria-label="Flip card"><div class="face"><span class="tag">${esc(w.deck)} · <span class="dots">${"●".repeat(c.box)}${"○".repeat(6-c.box)}</span></span>${dir==="is"?sayBtn(w.is):""}<h2>${front}</h2><small>Tap to flip</small></div><div class="face b"><span class="tag">${qi+1} of ${queue.length}</span>${dir==="en"?sayBtn(w.is):""}<h2>${back}</h2></div></div></div>
- <div class="acts"><button class="bad" id="again"${flipped?"":" disabled"}>Again</button><button class="go" id="good"${flipped?"":" disabled"}>Got it</button></div><p class="note">Space flips the card, ← again, → got it.</p>`}
-function flip(){flipped=!flipped;document.getElementById("card").classList.toggle("f",flipped);document.getElementById("again").disabled=!flipped;document.getElementById("good").disabled=!flipped}
-function answer(g){grade(queue[qi],g);if(g){S.rev++}ev("review");save();qi++;flipped=false;hud();review();showPop()}
+/* ---------- Word match: 5 Icelandic words, 5 English. Each match makes way for a new pair. Weak and due words first. ---------- */
+let MG=null;const MG_N=15,MG_ROWS=5,MG_WAIT=650;
+const mgOk=w=>w.is.split(" ").length<=3&&w.is.length<=22&&w.en.length<=26;
+function mgStart(){const now=Date.now(),due=w=>st(w).due<=now?0:1;let pool=shuffle(WORDS.filter(w=>seen(w)&&mgOk(w))).sort((a,b)=>due(a)-due(b)||st(a).box-st(b).box);
+ if(pool.length<MG_N)pool=pool.concat(shuffle(LESSONS.filter(l=>!l.review&&unlocked(l)).flatMap(l=>l.words).filter(w=>mgOk(w)&&!pool.includes(w))));
+ const q=[],en=new Set,is=new Set;for(const w of pool){const e=w.en.toLowerCase(),i=w.is.toLowerCase();if(en.has(e)||is.has(i))continue;en.add(e);is.add(i);q.push(w);if(q.length>=MG_N)break}
+ if(q.length<MG_ROWS){MG={empty:true};return}
+ const first=q.slice(0,MG_ROWS);MG={q,next:MG_ROWS,L:shuffle(first),R:shuffle(first),sel:{L:null,R:null},done:0,total:q.length,mistakes:0,ok:new Set,bad:null,nw:new Set,missed:new Set,t0:Date.now()}}
+const mgLive=m=>MG===m&&view()==="match"&&!L&&!SP;
+function mgTap(side,i){const m=MG,w=m&&m[side][i];if(!w||m.ok.has(w)||m.fin)return;if(side==="L"&&!S.mute)speak(w.is);
+ m.sel[side]=m.sel[side]===i?null:i;m.bad=null;const a=m.sel.L,b=m.sel.R;
+ if(a!==null&&b!==null){const wl=m.L[a],wr=m.R[b];m.sel={L:null,R:null};
+  if(wl===wr){m.ok.add(wl);m.done++;beep(true);if(!m.missed.has(wl))grade(wl,true);S.rev++;setTimeout(()=>mgNext(m,wl),MG_WAIT)}
+  else{m.mistakes++;beep(false);m.bad={L:a,R:b};for(const x of[wl,wr])if(!m.missed.has(x)){m.missed.add(x);if(x===wl)grade(x,false)}
+   setTimeout(()=>{if(m.bad&&m.bad.L===a&&m.bad.R===b){m.bad=null;if(mgLive(m))render()}},600)}}
+ render()}
+/* the matched pair leaves; a new pair takes its two slots (never side by side in the same row) */
+function mgNext(m,w){if(MG!==m)return;const li=m.L.indexOf(w),ri=m.R.indexOf(w);m.ok.delete(w);const n=m.q[m.next++]||null;m.L[li]=n;m.R[ri]=n;
+ if(n){m.nw.add(n);if(li===ri){const ks=[0,1,2,3,4].filter(k=>k!==ri&&m.R[k]&&!m.ok.has(m.R[k])&&k!==m.sel.R&&(!m.bad||k!==m.bad.R));if(ks.length){const k=pick(ks);[m.R[ri],m.R[k]]=[m.R[k],m.R[ri]];m.nw.add(m.R[ri])}}
+  setTimeout(()=>m.nw.clear(),400)}
+ if(m.done>=m.total)mgFinish(m);if(mgLive(m))render()}
+function mgFinish(m){const sec=Math.round((Date.now()-m.t0)/1000),acc=Math.round(m.total/(m.total+m.mistakes)*100),xp=addXp(m.mistakes?10:15),gems=m.mistakes?3:5;S.gems+=gems;inc("matches");practised();save();ev("review",m.total);ev("xp",xp);checkAch();m.fin={sec,acc,xp,gems};beep(true,true);hud();showPop()}
+function matchView(){if(!MG)mgStart();const m=MG;
+ if(m.empty){app.innerHTML=`<div class="center">${AV}<h2>Nothing to match yet</h2><p>Words show up here once you've met them in a lesson.</p><a class="note" href="#learn">Go to the lessons</a></div>`;return}
+ if(m.fin){const f=m.fin,tm=`${Math.floor(f.sec/60)}:${String(f.sec%60).padStart(2,"0")}`;app.innerHTML=`<div class="center">${AV}<h2>${f.acc===100?"Perfect match!":"Vel gert!"}</h2><p>You matched ${m.total} pairs. ${pick(PROUD)}</p><div class="tiles"><div class="stat sx"><b>XP</b><span>${BOLT}${f.xp}</span></div><div class="stat sg"><b>Gems</b><span>${GEM}${f.gems}</span></div><div class="stat sa"><b>Accuracy</b><span>${TARGET}${f.acc}%</span></div><div class="stat stt"><b>Time</b><span>${CLOCK}${tm}</span></div></div><button class="go" id="mgagain" style="min-width:240px">Play again</button><a class="note" href="#practice">Back to practice</a></div>`;return}
+ const col=side=>m[side].map((w,i)=>{if(!w)return`<span class="tile mt gone"></span>`;const ok=m.ok.has(w),sl=m.sel[side]===i,bd=m.bad&&m.bad[side]===i;
+  return`<button class="tile mt${sl?" sel":""}${ok?" right":""}${bd?" wrong":""}${m.nw.has(w)?" nw":""}" data-mg="${side}${i}"${ok?" disabled":""}><kbd>${side==="L"?i+1:(i+6)%10}</kbd>${esc(side==="L"?w.is:w.en)}</button>`}).join("");
+ app.innerHTML=`<div class="sec mg"><div class="mghead"><a class="chip" href="#practice" aria-label="Back to practice">‹</a><div class="meter"><i style="width:${m.done/m.total*100}%"></i></div><span class="mgc">${m.done}/${m.total}</span></div><h2>Tap the matching pairs</h2><div class="match mgb"><div>${col("L")}</div><div>${col("R")}</div></div><p class="note">Tap an Icelandic word to hear it.</p></div>`}
+
 function sounds(){app.innerHTML=`<div class="sec"><h2>Icelandic sounds</h2><p class="lead">Stress is always on the first syllable. Tap the speaker to hear an example, and tap it again to hear it slowly.</p><div class="letters">${LETTERS.map(([l,s,e])=>`<div class="lt">${sayBtn(e.replace(/\s*\(.*\)/,""))}<h3>${l}</h3><p>${s}</p><em>${e}</em></div>`).join("")}</div></div>`}
 function words(){app.innerHTML=Object.keys(DECKS).map(d=>`<div class="sec"><h2>${esc(d)}</h2><div class="list">${WORDS.filter(w=>w.deck===d).map(w=>`<div class="row"><b>${sayBtn(w.is)}${esc(w.is)}</b><span>${esc(w.en)} <span class="dots">${"●".repeat(st(w).box)}</span></span></div>`).join("")}</div></div>`).join("")+`<p class="note">Dots show how well each word is known.</p>`}
 
@@ -399,13 +414,12 @@ document.addEventListener("click",e=>{if(!spop.hidden)toggleStreak(false);if(!e.
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!spop.hidden)toggleStreak(false);hideTip()}});
 
 /* ---------- Routing & events ---------- */
-const VIEWS={learn,sections,stories,practice,review,sounds,words,quests:questsView,profile,shop};
-const TAB={sections:"learn",review:"practice",sounds:"practice",words:"practice",shop:"profile"};
+const VIEWS={learn,sections,stories,practice,match:matchView,review:matchView,sounds,words,quests:questsView,profile,shop};
+const TAB={sections:"learn",match:"practice",review:"practice",sounds:"practice",words:"practice",shop:"profile"};
 const view=()=>VIEWS[location.hash.slice(1)]?location.hash.slice(1):"learn";
-function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a.ni").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));if(v==="review"&&!queue.length)buildQueue();VIEWS[v]();side();showPop()}
-function home(){L=null;SP=null;RA.pause();queue=[];if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
+function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a.ni").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));VIEWS[v]();side();showPop()}
+function home(){L=null;SP=null;RA.pause();MG=null;if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
 function leaveStory(){SP=null;RA.pause();clearTimeout(raT);if(location.hash!=="#stories")location.hash="stories";else render();window.scrollTo(0,0)}
-app.addEventListener("change",e=>{if(e.target.id==="deck"){deck=e.target.value;queue=[];extra=false;render()}});
 app.addEventListener("input",e=>{if(e.target.id==="ti"){L.typed=e.target.value;const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}});
 app.addEventListener("submit",e=>{e.preventDefault();if(L&&!L.checked)check()});
 app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.node")){popNode=null;render();if(!e.target.closest("button,#card"))return}
@@ -446,11 +460,8 @@ app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.
  if(d.b!==undefined){L.built.push(+d.b);return render()}
  if(d.u!==undefined){L.built.splice(+d.u,1);return render()}
  if(d.m)return matchTap(d.m[0],+d.m.slice(1));
- if(b.id==="card")return flip();
- if(b.id==="again")return answer(false);
- if(b.id==="good")return answer(true);
- if(b.id==="dir"){dir=dir==="is"?"en":"is";flipped=false;return review()}
- if(b.id==="more"){extra=true;buildQueue();return review()}});
+ if(d.mg)return mgTap(d.mg[0],+d.mg.slice(1));
+ if(b.id==="mgagain"){MG=null;return render()}});
 document.getElementById("gemBtn").addEventListener("click",()=>{if(L||SP)return;location.hash="shop"});
 document.addEventListener("keydown",e=>{if(!modal.hidden)return;
  if(SP&&!SP.fin&&e.key==="Enter"){const n=document.getElementById("snext")||document.getElementById("rnext");if(n&&!n.disabled){e.preventDefault();n.click()}return}
@@ -459,9 +470,9 @@ document.addEventListener("keydown",e=>{if(!modal.hidden)return;
   else if(L.checked&&e.key==="Enter"){e.preventDefault();next()}
   else if(s.o&&!L.checked&&/^[1-4]$/.test(e.key)&&!e.target.closest("input")){L.sel=+e.key-1;render()}
   return}
- if(view()!=="review"||e.target.closest("input,select")||qi>=queue.length)return;
- if(e.key===" "){e.preventDefault();flip()}else if(flipped&&e.key==="ArrowLeft")answer(false);else if(flipped&&e.key==="ArrowRight")answer(true)});
-window.addEventListener("hashchange",()=>{L=null;SP=null;popNode=null;RA.pause();render();window.scrollTo(0,0)});
+ if(view()!=="match"||!MG||!MG.L||MG.fin||e.target.closest("input,select")||!/^[0-9]$/.test(e.key))return;
+ const k=+e.key;if(k>=1&&k<=5)mgTap("L",k-1);else mgTap("R",(k+4)%10)});
+window.addEventListener("hashchange",()=>{L=null;SP=null;MG=null;popNode=null;RA.pause();render();window.scrollTo(0,0)});
 setInterval(()=>{if(!L&&!SP)hud()},30e3);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();lostPop();if(!L&&!SP)render()}});
 

@@ -194,6 +194,18 @@ input[type=text]{width:100%;font:inherit;font-size:20px;font-weight:700;padding:
 .match{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .match>div{display:grid;gap:10px;align-content:start}
 .mt{min-height:60px;font-size:17px}
+.mg{max-width:640px;margin:0 auto}
+.mghead{display:flex;align-items:center;gap:12px;margin-bottom:6px}.mghead .meter{flex:1}.mgc{font-weight:900;color:var(--soft);min-width:44px;text-align:end}
+.mgb>div{display:grid;gap:12px}.mgb .mt{min-height:62px;position:relative;transition:background .15s,border-color .15s,color .15s}
+.mgb .mt kbd{display:none;position:absolute;left:8px;top:6px;font:700 11px/1 inherit;color:var(--mute)}
+@media(hover:hover) and (pointer:fine){.mgb .mt kbd{display:block}}
+.mt.gone{visibility:hidden}
+.mt.right{animation:mgok .65s ease forwards}
+@keyframes mgok{0%{transform:scale(1)}25%{transform:scale(1.06)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.92)}}
+.mt.wrong{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.mt.nw{animation:mgin .35s ease}
+@keyframes mgin{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 .mt.used{color:var(--mute)!important;background:var(--bg)!important;border-color:var(--line)!important}
 .foot{border-top:2px solid var(--line);padding:16px 16px max(16px,env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--bg)}
 .foot.ok{background:var(--okbg);border-color:transparent}.foot.no{background:var(--nobg);border-color:transparent}
