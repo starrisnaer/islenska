@@ -362,32 +362,33 @@ function practice(){const due=WORDS.filter(w=>seen(w)&&st(w).due<=Date.now()).le
  app.innerHTML=`<div class="sec"><h2>Practice hub</h2><div class="hub"><a href="#match" class="hc"><b>Word match</b><span>Match ${MG_N} pairs, five at a time. ${due?`${due} word${due===1?"":"s"} due for review come first.`:"Your trickiest words come first."}</span></a><a href="#learn" class="hc gold"><b>Legendary</b><span>${gold} lesson${gold===1?"":"s"} gold. Tap any finished lesson on the path to go Legendary.</span></a><a href="#sounds" class="hc"><b>Sounds</b><span>How Icelandic letters sound</span></a><a href="#words" class="hc"><b>Word list</b><span>All ${WORDS.length} words and phrases, with audio</span></a></div></div>`}
 
 /* ---------- Word match: 5 Icelandic words, 5 English. Each match makes way for a new pair. Weak and due words first. ---------- */
-let MG=null;const MG_N=15,MG_ROWS=5,MG_WAIT=650;
+let MG=null;const MG_N=15,MG_ROWS=5,MG_WAIT=1300,MG_GAP=250,MG_IN=450;
 const mgOk=w=>w.is.split(" ").length<=3&&w.is.length<=22&&w.en.length<=26;
 function mgStart(){const now=Date.now(),due=w=>st(w).due<=now?0:1;let pool=shuffle(WORDS.filter(w=>seen(w)&&mgOk(w))).sort((a,b)=>due(a)-due(b)||st(a).box-st(b).box);
  if(pool.length<MG_N)pool=pool.concat(shuffle(LESSONS.filter(l=>!l.review&&unlocked(l)).flatMap(l=>l.words).filter(w=>mgOk(w)&&!pool.includes(w))));
  const q=[],en=new Set,is=new Set;for(const w of pool){const e=w.en.toLowerCase(),i=w.is.toLowerCase();if(en.has(e)||is.has(i))continue;en.add(e);is.add(i);q.push(w);if(q.length>=MG_N)break}
  if(q.length<MG_ROWS){MG={empty:true};return}
- const first=q.slice(0,MG_ROWS);MG={q,next:MG_ROWS,L:shuffle(first),R:shuffle(first),sel:{L:null,R:null},done:0,total:q.length,mistakes:0,ok:new Set,bad:null,nw:new Set,missed:new Set,t0:Date.now()}}
+ const first=q.slice(0,MG_ROWS);MG={q,next:MG_ROWS,L:shuffle(first),R:shuffle(first),sel:{L:null,R:null},done:0,total:q.length,mistakes:0,ok:new Map,bad:null,nw:new Map,missed:new Set,t0:Date.now()}}
 const mgLive=m=>MG===m&&view()==="match"&&!L&&!SP;
 function mgTap(side,i){const m=MG,w=m&&m[side][i];if(!w||m.ok.has(w)||m.fin)return;if(side==="L"&&!S.mute)speak(w.is);
  m.sel[side]=m.sel[side]===i?null:i;m.bad=null;const a=m.sel.L,b=m.sel.R;
  if(a!==null&&b!==null){const wl=m.L[a],wr=m.R[b];m.sel={L:null,R:null};
-  if(wl===wr){m.ok.add(wl);m.done++;beep(true);if(!m.missed.has(wl))grade(wl,true);S.rev++;setTimeout(()=>mgNext(m,wl),MG_WAIT)}
+  if(wl===wr){m.ok.set(wl,Date.now());m.done++;beep(true);if(!m.missed.has(wl))grade(wl,true);S.rev++;setTimeout(()=>mgNext(m,wl),MG_WAIT+MG_GAP)}
   else{m.mistakes++;beep(false);m.bad={L:a,R:b};for(const x of[wl,wr])if(!m.missed.has(x)){m.missed.add(x);if(x===wl)grade(x,false)}
    setTimeout(()=>{if(m.bad&&m.bad.L===a&&m.bad.R===b){m.bad=null;if(mgLive(m))render()}},600)}}
  render()}
 /* the matched pair leaves; a new pair takes its two slots (never side by side in the same row) */
 function mgNext(m,w){if(MG!==m)return;const li=m.L.indexOf(w),ri=m.R.indexOf(w);m.ok.delete(w);const n=m.q[m.next++]||null;m.L[li]=n;m.R[ri]=n;
- if(n){m.nw.add(n);if(li===ri){const ks=[0,1,2,3,4].filter(k=>k!==ri&&m.R[k]&&!m.ok.has(m.R[k])&&k!==m.sel.R&&(!m.bad||k!==m.bad.R));if(ks.length){const k=pick(ks);[m.R[ri],m.R[k]]=[m.R[k],m.R[ri]];m.nw.add(m.R[ri])}}
-  setTimeout(()=>m.nw.clear(),400)}
+ if(n){m.nw.set(n,Date.now());if(li===ri){const ks=[0,1,2,3,4].filter(k=>k!==ri&&m.R[k]&&!m.ok.has(m.R[k])&&k!==m.sel.R&&(!m.bad||k!==m.bad.R));if(ks.length){const k=pick(ks);[m.R[ri],m.R[k]]=[m.R[k],m.R[ri]];m.nw.set(m.R[ri],Date.now())}}
+  setTimeout(()=>{if(m.nw.size&&[...m.nw.values()].every(t=>Date.now()-t>=MG_IN))m.nw.clear()},MG_IN+50)}
  if(m.done>=m.total)mgFinish(m);if(mgLive(m))render()}
 function mgFinish(m){const sec=Math.round((Date.now()-m.t0)/1000),acc=Math.round(m.total/(m.total+m.mistakes)*100),xp=addXp(m.mistakes?10:15),gems=m.mistakes?3:5;S.gems+=gems;inc("matches");practised();save();ev("review",m.total);ev("xp",xp);checkAch();m.fin={sec,acc,xp,gems};beep(true,true);hud();showPop()}
 function matchView(){if(!MG)mgStart();const m=MG;
  if(m.empty){app.innerHTML=`<div class="center">${AV}<h2>Nothing to match yet</h2><p>Words show up here once you've met them in a lesson.</p><a class="note" href="#learn">Go to the lessons</a></div>`;return}
  if(m.fin){const f=m.fin,tm=`${Math.floor(f.sec/60)}:${String(f.sec%60).padStart(2,"0")}`;app.innerHTML=`<div class="center">${AV}<h2>${f.acc===100?"Perfect match!":"Vel gert!"}</h2><p>You matched ${m.total} pairs. ${pick(PROUD)}</p><div class="tiles"><div class="stat sx"><b>XP</b><span>${BOLT}${f.xp}</span></div><div class="stat sg"><b>Gems</b><span>${GEM}${f.gems}</span></div><div class="stat sa"><b>Accuracy</b><span>${TARGET}${f.acc}%</span></div><div class="stat stt"><b>Time</b><span>${CLOCK}${tm}</span></div></div><button class="go" id="mgagain" style="min-width:240px">Play again</button><a class="note" href="#practice">Back to practice</a></div>`;return}
  const col=side=>m[side].map((w,i)=>{if(!w)return`<span class="tile mt gone"></span>`;const ok=m.ok.has(w),sl=m.sel[side]===i,bd=m.bad&&m.bad[side]===i;
-  return`<button class="tile mt${sl?" sel":""}${ok?" right":""}${bd?" wrong":""}${m.nw.has(w)?" nw":""}" data-mg="${side}${i}"${ok?" disabled":""}><kbd>${side==="L"?i+1:(i+6)%10}</kbd>${esc(side==="L"?w.is:w.en)}</button>`}).join("");
+  const t0=ok?m.ok.get(w):m.nw.get(w),dl=t0?` style="animation-delay:-${Date.now()-t0}ms"`:"";
+  return`<button class="tile mt${sl?" sel":""}${ok?" right":""}${bd?" wrong":""}${!ok&&m.nw.has(w)?" nw":""}" data-mg="${side}${i}"${ok?" disabled":""}${dl}>${esc(side==="L"?w.is:w.en)}</button>`}).join("");
  app.innerHTML=`<div class="sec mg"><div class="mghead"><a class="chip" href="#practice" aria-label="Back to practice">‹</a><div class="meter"><i style="width:${m.done/m.total*100}%"></i></div><span class="mgc">${m.done}/${m.total}</span></div><h2>Tap the matching pairs</h2><div class="match mgb"><div>${col("L")}</div><div>${col("R")}</div></div><p class="note">Tap an Icelandic word to hear it.</p></div>`}
 
 function sounds(){app.innerHTML=`<div class="sec"><h2>Icelandic sounds</h2><p class="lead">Stress is always on the first syllable. Tap the speaker to hear an example, and tap it again to hear it slowly.</p><div class="letters">${LETTERS.map(([l,s,e])=>`<div class="lt">${sayBtn(e.replace(/\s*\(.*\)/,""))}<h3>${l}</h3><p>${s}</p><em>${e}</em></div>`).join("")}</div></div>`}
