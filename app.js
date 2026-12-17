@@ -317,7 +317,8 @@ function storyView(){const s=SP.s,its=SP.items;
  const top=`<div class="ltop"><button id="squit" aria-label="Close">✕</button><div class="meter"><i style="width:${Math.min(100,SP.n/its.length*100)}%"></i></div></div>`;
  if(SP.kind==="st"){const shown=its.slice(0,SP.n),cur=its[SP.n-1],need=cur&&cur.q&&!SP.solved.has(SP.n-1);
   app.innerHTML=`<div class="lesson">${top}<div class="lbody story"><h2 class="stitle">${esc(s.is)} <span>${esc(s.en)}</span></h2>${shown.map((it,i)=>it.q?qHTML(it,i):lineHTML(it,i,i===SP.n-1&&SP.anim)).join("")}</div><div class="foot"><div class="fin"><div></div><button class="pri" id="snext"${need?" disabled":""}>${SP.n>=its.length&&!need?"Finish":"Continue"}</button></div></div></div>`;
-  const last=app.querySelector(".story>*:last-child");if(last)last.scrollIntoView({block:"nearest",behavior:"smooth"});return}
+  /* always show the newest line: scroll to the very bottom, above the Continue bar */
+  if(SP.n>1)requestAnimationFrame(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"}));return}
  const it=its[SP.n],q=it&&it.q,spk=it&&it.c?it.c:null;
  app.innerHTML=`<div class="lesson">${top}<div class="lbody"><h2 class="stitle">${esc(s.is)} <span>${esc(s.en)}</span></h2><div class="onair"><span class="live">On air</span><div class="hosts">${castOf(s).map(c=>`<div class="host${spk===c&&SP.playing?" talk":""}"><span class="face1">${CHAR[c]()}</span><small>${esc(CAST[c].name)}</small></div>`).join("")}</div>
  ${q?qHTML(it,SP.n):`<div class="rctl"><button class="bigsay" id="rplay" aria-label="${SP.playing?"Pause":"Play"}">${SP.playing?PAUSE:PLAYB}</button><button class="chip" id="rback">Replay last line</button></div><p class="note">${SP.n===0&&!SP.playing?"Tap play and just listen. Questions pop up along the way.":"Listening… no peeking at the text."}</p>`}</div></div>
