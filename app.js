@@ -71,7 +71,12 @@ const hsh=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul
 const afile=(t,v)=>"audio/"+hsh(v?v+"|"+t:t)+".mp3";
 const AUD={};let lastSay="",lastAt=0,lastSlow=false;
 function preload(t,v){try{const f=afile(t,v);if(!AUD[f]){const a=new Audio();a.preload="auto";a.src=f;AUD[f]=a}}catch(e){}}
-function speak(t,slow,v){try{const f=afile(t,v),a=AUD[f]||(AUD[f]=new Audio(f));for(const k in AUD)if(AUD[k]!==a)AUD[k].pause();a.playbackRate=slow?.7:1;a.preservesPitch=true;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{if(!v)tts(t,slow)});return a}catch(e){if(!v)tts(t,slow);return null}}
+/* In lessons, the character presenting the exercise says it in their own voice (Lundi shares Sigga's, the Yule Cat Bjössi's).
+   If their clip can't load (say, offline and not played before), the normal voice reads it instead. */
+const LVOICE={queen:"queen",sigga:"sigga",lundi:"sigga",bjossi:"bjossi",kottur:"bjossi",gunna:"gunna",alfrun:"alfrun",krummi:"krummi"};
+const lessonVoice=()=>{const s=L&&!L.fin&&!L.fail&&L.steps&&L.steps[L.i];return s&&s.ch?LVOICE[s.ch]:null};
+function speak(t,slow,v){let fb=false;if(v===undefined){v=lessonVoice();fb=!!v}
+ try{const f=afile(t,v),a=AUD[f]||(AUD[f]=new Audio(f));for(const k in AUD)if(AUD[k]!==a)AUD[k].pause();a.playbackRate=slow?.7:1;a.preservesPitch=true;a.currentTime=0;let back=false;const fall=()=>{if(back)return;back=true;delete AUD[f];a.onerror=null;speak(t,slow,null)};if(fb)a.onerror=fall;const p=a.play();if(p&&p.catch)p.catch(err=>{if(fb){if(err&&err.name!=="NotAllowedError")fall()}else if(!v)tts(t,slow)});return a}catch(e){if(!v)tts(t,slow);return null}}
 function tts(t,slow){try{if(!voice)return;const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang=voice.lang;u.rate=slow?.55:.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const sayBtn=(t,slow,v)=>`<button class="say" data-say="${esc(t)}"${v?` data-v="${v}"`:""} aria-label="Hear it" title="Hear it (tap twice for slow)">${SPK}</button>${slow?`<button class="say say2" data-slow="${esc(t)}"${v?` data-v="${v}"`:""} aria-label="Hear it slowly" title="Slowly">${SNAIL}</button>`:""}`;
 let ac;function beep(ok,big){if(S.mute)return;try{ac=ac||new AudioContext();const t=ac.currentTime;(big?[523,659,784,1047]:ok?[660,990]:[260,200]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.11;o.type=ok?"sine":"triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.22,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.22);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.24)})}catch(e){}}
@@ -226,13 +231,14 @@ function makeSteps(l,mode){
 function begin(o){L=Object.assign({sc0:score(),i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),maxCombo:0},o);L.total=L.steps.length;hideTip();prep();render();window.scrollTo(0,0)}
 function startLesson(id,mode){const l=LESSONS.find(x=>x.id===id);if(!l||!unlocked(l))return;mode=mode||(l.review?"review":"lesson");begin({l,mode,steps:makeSteps(l,mode),test:mode==="legend",hints:mode!=="legend"})}
 function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]&&!l.review).flatMap(l=>l.words));if(!pool.length)return;const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:pick(kinds(w,"jump")),w})}begin({l:{ui},mode:"jump",jump:ui,steps,test:true,hints:false})}
-function prep(){const s=L.steps[L.i];if(!s.ch){const pv=L.i>0?L.steps[L.i-1].ch:null;s.ch=pick(LCAST.filter(c=>c!==pv))}Object.assign(L,{sel:null,checked:false,res:null,typed:"",note:"",built:[],cmsg:""});
+function castSteps(){L.steps.forEach((s,i)=>{if(!s.ch){const pv=i>0?L.steps[i-1].ch:null;s.ch=pick(LCAST.filter(c=>c!==pv))}})}
+function prep(){castSteps();const s=L.steps[L.i];Object.assign(L,{sel:null,checked:false,res:null,typed:"",note:"",built:[],cmsg:""});
  if(s.t==="mcIs"||s.t==="mcEn")s.o=opts(s.w);
  if(s.t==="build"||s.t==="lbuild")s.b=bank(s.w);
  if(s.t==="match")L.m={L:shuffle(s.ws),R:shuffle(s.ws),a:null,b:null,done:new Set,bad:null};
  if(s.t==="intro"){S.cards[s.w.id]=st(s.w);S.cards[s.w.id].seen=1;save();if(!S.mute)speak(s.w.is)}
  if(s.t==="mcIs"&&!S.mute)speak(s.w.is);if(s.t==="listen"||s.t==="lbuild")speak(s.w.is);
- for(const n of L.steps.slice(L.i+1,L.i+3))if(n.w)preload(n.w.is)}
+ for(const n of L.steps.slice(L.i+1,L.i+3))if(n.w)preload(n.w.is,n.ch?LVOICE[n.ch]:undefined)}
 /* Tap an English word in a prompt to see which Icelandic word in the answer means it */
 const enHints=(en,w,on)=>{if(!on||!w)return esc(en);const iw=[...new Set([w.is,...(w.alt||[])].join(" ").split(/\s+/).map(t=>t.toLowerCase().replace(/[?!.,:;"“”]/g,"")).filter(t=>DICT[t]))];
  const words=(t,core)=>{let d=DICT[t].toLowerCase();if(core)d=d.replace(/\([^)]*\)/g," ").replace(/(^|,)\s*to /g,"$1");return d.split(/[^a-z0-9áéíóúýþæöð]+/)};
