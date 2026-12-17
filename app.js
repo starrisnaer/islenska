@@ -361,7 +361,7 @@ function buy(id){const spend=c=>{if(S.gems<c){toast(`You need ${c-S.gems} more g
 function practice(){const due=WORDS.filter(w=>seen(w)&&st(w).due<=Date.now()).length,gold=Object.keys(S.legend).length;
  app.innerHTML=`<div class="sec"><h2>Practice hub</h2><div class="hub"><a href="#match" class="hc"><b>Word match</b><span>Match ${MG_N} pairs, five at a time. ${due?`${due} word${due===1?"":"s"} due for review come first.`:"Your trickiest words come first."}</span></a><a href="#learn" class="hc gold"><b>Legendary</b><span>${gold} lesson${gold===1?"":"s"} gold. Tap any finished lesson on the path to go Legendary.</span></a><a href="#sounds" class="hc"><b>Sounds</b><span>How Icelandic letters sound</span></a><a href="#words" class="hc"><b>Word list</b><span>All ${WORDS.length} words and phrases, with audio</span></a></div></div>`}
 
-/* ---------- Word match: 5 Icelandic words, 5 English. Each match makes way for a new pair. Weak and due words first. ---------- */
+/* ---------- Word match: English on the left, Icelandic on the right. Each match makes way for a new pair. Weak and due words first. ---------- */
 let MG=null;const MG_N=15,MG_ROWS=5,MG_WAIT=1300,MG_GAP=250,MG_IN=450;
 const mgOk=w=>w.is.split(" ").length<=3&&w.is.length<=22&&w.en.length<=26;
 function mgStart(){const now=Date.now(),due=w=>st(w).due<=now?0:1;let pool=shuffle(WORDS.filter(w=>seen(w)&&mgOk(w))).sort((a,b)=>due(a)-due(b)||st(a).box-st(b).box);
@@ -389,7 +389,7 @@ function matchView(){if(!MG)mgStart();const m=MG;
  const col=side=>m[side].map((w,i)=>{if(!w)return`<span class="tile mt gone"></span>`;const ok=m.ok.has(w),sl=m.sel[side]===i,bd=m.bad&&m.bad[side]===i;
   const t0=ok?m.ok.get(w):m.nw.get(w),dl=t0?` style="animation-delay:-${Date.now()-t0}ms"`:"";
   return`<button class="tile mt${sl?" sel":""}${ok?" right":""}${bd?" wrong":""}${!ok&&m.nw.has(w)?" nw":""}" data-mg="${side}${i}"${ok?" disabled":""}${dl}>${esc(side==="L"?w.is:w.en)}</button>`}).join("");
- app.innerHTML=`<div class="sec mg"><div class="mghead"><a class="chip" href="#practice" aria-label="Back to practice">‹</a><div class="meter"><i style="width:${m.done/m.total*100}%"></i></div><span class="mgc">${m.done}/${m.total}</span></div><h2>Tap the matching pairs</h2><div class="match mgb"><div>${col("L")}</div><div>${col("R")}</div></div><p class="note">Tap an Icelandic word to hear it.</p></div>`}
+ app.innerHTML=`<div class="sec mg"><div class="mghead"><a class="chip" href="#practice" aria-label="Back to practice">‹</a><div class="meter"><i style="width:${m.done/m.total*100}%"></i></div><span class="mgc">${m.done}/${m.total}</span></div><h2>Tap the matching pairs</h2><div class="match mgb"><div>${col("R")}</div><div>${col("L")}</div></div><p class="note">Tap an Icelandic word to hear it.</p></div>`}
 
 function sounds(){app.innerHTML=`<div class="sec"><h2>Icelandic sounds</h2><p class="lead">Stress is always on the first syllable. Tap the speaker to hear an example, and tap it again to hear it slowly.</p><div class="letters">${LETTERS.map(([l,s,e])=>`<div class="lt">${sayBtn(e.replace(/\s*\(.*\)/,""))}<h3>${l}</h3><p>${s}</p><em>${e}</em></div>`).join("")}</div></div>`}
 function words(){app.innerHTML=Object.keys(DECKS).map(d=>`<div class="sec"><h2>${esc(d)}</h2><div class="list">${WORDS.filter(w=>w.deck===d).map(w=>`<div class="row"><b>${sayBtn(w.is)}${esc(w.is)}</b><span>${esc(w.en)} <span class="dots">${"●".repeat(st(w).box)}</span></span></div>`).join("")}</div></div>`).join("")+`<p class="note">Dots show how well each word is known.</p>`}
@@ -472,7 +472,7 @@ document.addEventListener("keydown",e=>{if(!modal.hidden)return;
   else if(s.o&&!L.checked&&/^[1-4]$/.test(e.key)&&!e.target.closest("input")){L.sel=+e.key-1;render()}
   return}
  if(view()!=="match"||!MG||!MG.L||MG.fin||e.target.closest("input,select")||!/^[0-9]$/.test(e.key))return;
- const k=+e.key;if(k>=1&&k<=5)mgTap("L",k-1);else mgTap("R",(k+4)%10)});
+ const k=+e.key;if(k>=1&&k<=5)mgTap("R",k-1);else mgTap("L",(k+4)%10)});
 window.addEventListener("hashchange",()=>{L=null;SP=null;MG=null;popNode=null;RA.pause();render();window.scrollTo(0,0)});
 setInterval(()=>{if(!L&&!SP)hud()},30e3);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();lostPop();if(!L&&!SP)render()}});
