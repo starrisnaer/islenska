@@ -186,6 +186,22 @@ main{max-width:640px;margin:auto;padding:0 16px}
 .wrong,button.wrong:disabled{border-color:var(--red)!important;background:var(--nobg)!important;color:var(--noink)!important;box-shadow:0 2px 0 var(--red)!important}
 input[type=text]{width:100%;font:inherit;font-size:20px;font-weight:700;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.kbin{min-height:56px;border:2px solid var(--line);border-radius:14px;background:var(--bg2,var(--bg));padding:13px 14px;font-size:19px;font-weight:700;line-height:1.4;word-break:break-word;color:var(--ink)}
+.kbin .ph{color:var(--mute);font-weight:600}
+.kbin .caret{display:inline-block;width:2px;height:1.15em;background:var(--sky);vertical-align:text-bottom;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.kb{display:grid;gap:6px;margin:-4px -10px 12px;user-select:none;-webkit-user-select:none}
+.haskb .lbody{padding-top:8px;padding-bottom:12px}
+.haskb .kind{margin-bottom:10px}
+.haskb .sayrow{margin-bottom:12px}.haskb .sayrow .puf{width:66px}
+.haskb .lis{margin-bottom:12px}.haskb .lis .puf{width:66px}
+.haskb .foot{padding-top:12px}
+.kb>div{display:flex;gap:4px;justify-content:center}
+.kb button{flex:1 1 0;max-width:46px;min-width:0;height:44px;padding:0;font-size:20px;font-weight:700;text-transform:none;letter-spacing:0;border-radius:9px;touch-action:manipulation}
+.kb button:active{transform:translateY(2px);box-shadow:none}
+.kb .kacc{max-width:54px;color:var(--sky)}
+.kb .kdel{flex:1.6 1 0;max-width:70px;font-size:18px}
+.kb .kspace{max-width:260px;flex:6 1 0;height:38px;font-size:15px;color:var(--soft)}
 .keys button{min-width:46px;font-size:19px;padding:6px 10px;text-transform:none}
 .ansline{min-height:124px;display:flex;flex-wrap:wrap;gap:12px 8px;padding:6px 0;align-content:flex-start;background:repeating-linear-gradient(to bottom,transparent 0,transparent 58px,var(--line) 58px,var(--line) 60px)}
 .bank{display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:center;margin-top:28px}
