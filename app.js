@@ -270,45 +270,8 @@ const enHints=(en,w,on)=>{if(!on||!w)return esc(en);const iw=[...new Set([w.is,.
  /* best match first: the word's main meaning, then its notes like "(we)" or "to ..." */
  return en.split(/(\s+)/).map(tok=>{if(!tok.trim())return tok;const e=tok.toLowerCase().replace(/[?!.,:;()"“”]/g,"").split(/['’]/)[0];let m=e?iw.filter(t=>words(t,1).includes(e)):[];if(e&&!m.length)m=iw.filter(t=>words(t).includes(e));
   return m.length?`<button class="tw" data-tw="en" data-tip="${esc(m.join(", "))}">${esc(tok)}</button>`:esc(tok)}).join("")};
-/* On phones and tablets: our own Icelandic keyboard, so the phone's keyboard never pops up */
+/* phones and tablets */
 const TOUCH=()=>matchMedia("(pointer:coarse)").matches;
-/* Normal US layout. Icelandic letters live under a long press, like on the iPhone: hold, slide, let go. */
-const KB=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j","k","l"],["z","x","c","v","b","n","m","⌫"],[" "]];
-const KALT={a:"aáæ",e:"eé",i:"ií",o:"oóö",u:"uú",y:"yý",d:"dð",t:"tþ"};
-const ansBox=()=>`<div id="ta" class="kbin${L.checked?" off":""}" role="textbox" aria-label="Your answer" aria-readonly="true">${L.typed?esc(L.typed):`<span class="ph">Type in Icelandic</span>`}${L.checked?"":`<i class="caret"></i>`}</div>`;
-const kbHTML=()=>ansBox();
-const kbKeys=()=>(`<div class="kb">${KB.map((r,ri)=>`<div${ri===1?' class="kmid"':""}>${ri===2?'<i class="kgap" aria-hidden="true"></i>':""}${r.map(k=>`<button data-kb="${k}" class="${k==="⌫"?"kdel":k===" "?"kspace":""}" aria-label="${k==="⌫"?"Delete":k===" "?"Space":k}${KALT[k]?", hold for "+[...KALT[k].slice(1)].join(" "):""}">${k===" "?"space":k}${KALT[k]?`<i class="khint">${KALT[k].slice(1)}</i>`:""}</button>`).join("")}</div>`).join("")}</div>`);
-/* Key feel, like the iPhone keyboard: a little tap you can feel and a pop-up of the letter above your finger.
-   Phones that allow it vibrate; Safari on iPhone (iOS 18+) gives a light tap when a hidden switch is toggled. */
-/* iPhone: Safari (iOS 18+) taps the Taptic Engine when a switch is toggled, but only inside a real click (finger up), not on touch-down. */
-const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-function haptic(){try{if(!IOS&&navigator.vibrate){navigator.vibrate(8);return}
- const l=document.createElement("label");l.setAttribute("aria-hidden","true");l.style.display="none";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.appendChild(i);document.head.appendChild(l);l.click();l.remove()}catch(e){}}
-const kpop=document.createElement("div");kpop.id="kpop";kpop.hidden=true;document.body.appendChild(kpop);let kpopT;
-const kalt=document.createElement("div");kalt.id="kalt";kalt.hidden=true;document.body.appendChild(kalt);
-/* KH: the key being held. eat: the click that follows a long press must not type the plain letter too. */
-let KH=null,eat=false;
-function keyDown(e,b){eat=false;keyEnd();if(!IOS)haptic();const k=b.dataset.kb;b.classList.add("down");
- KH={b,k,id:e.pointerId,alt:null};
- if(k==="⌫"){KH.t=setTimeout(()=>{if(!KH)return;eat=true;kbType("⌫");KH.rep=setInterval(()=>kbType("⌫"),90)},450)}
- else if(KALT[k])KH.t=setTimeout(()=>altOpen(),380);
- if(k.length!==1||k===" "||k==="⌫"){kpop.hidden=true;return}
- const r=b.getBoundingClientRect(),w=Math.max(r.width+18,50),h=r.height+52;clearTimeout(kpopT);kpop.textContent=k;kpop.hidden=false;
- kpop.style.width=w+"px";kpop.style.height=h+"px";kpop.style.left=Math.max(2,Math.min(innerWidth-w-2,r.left+r.width/2-w/2))+"px";kpop.style.top=(r.bottom-h)+"px"}
-function altOpen(){if(!KH||!document.body.contains(KH.b))return;const o=[...KALT[KH.k]],r=KH.b.getBoundingClientRect(),cw=Math.max(r.width+6,40),pad=4,W=o.length*cw+pad*2,h=r.height+10;
- const cx=r.left+r.width/2,rightSide=cx>innerWidth/2;if(rightSide)o.reverse();
- const left=Math.max(2,Math.min(innerWidth-W-2,rightSide?cx+cw/2+pad-W:cx-cw/2-pad));
- kalt.innerHTML=o.map(c=>`<span>${c}</span>`).join("");kalt.style.cssText=`left:${left}px;top:${r.top-h-8}px;height:${h}px;padding:0 ${pad}px`;[...kalt.children].forEach(x=>x.style.width=cw+"px");
- KH.alt={o,left:left+pad,cw,sel:o.indexOf(KH.k)};altMark();kpop.hidden=true;kalt.hidden=false;eat=true;haptic()}
-function altMark(){[...kalt.children].forEach((x,i)=>x.classList.toggle("on",i===KH.alt.sel))}
-function keyEnd(){if(!KH)return;clearTimeout(KH.t);clearInterval(KH.rep);KH=null;kalt.hidden=true}
-function keyUp(e){const h=KH;document.querySelectorAll(".kb button.down").forEach(x=>x.classList.remove("down"));clearTimeout(kpopT);kpopT=setTimeout(()=>{kpop.hidden=true},60);
- if(h&&h.alt&&(e.type==="pointerup"||e.type==="touchend")){const c=h.alt.o[h.alt.sel];keyEnd();kbType(c)}else keyEnd()}
-document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".kb button");if(b)keyDown(e,b)},{passive:true});
-document.addEventListener("pointermove",e=>{if(!KH||!KH.alt||e.pointerId!==KH.id)return;const a=KH.alt,i=Math.max(0,Math.min(a.o.length-1,Math.floor((e.clientX-a.left)/a.cw)));if(i!==a.sel){a.sel=i;altMark()}},{passive:true});
-for(const t of["pointerup","pointercancel","touchend","touchcancel"])document.addEventListener(t,keyUp,{passive:true});
-document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".kb"))e.preventDefault()});
-function kbType(k){if(!L||L.checked)return;L.typed=k==="⌫"?L.typed.slice(0,-1):(L.typed+k).replace(/^ +/,"").replace(/  +/g," ");const a=document.getElementById("ta");if(a)a.outerHTML=ansBox();const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}
 /* who presents each exercise: a different character each time (never the same twice in a row) */
 const LCAST=["queen","sigga","bjossi","lundi","kottur","gunna","alfrun","krummi"];
 const spk=()=>{const s=L&&L.steps&&L.steps[L.i];return s&&s.ch&&CHAR[s.ch]?CHAR[s.ch]():AV};
@@ -324,11 +287,11 @@ function lessonView(){
   <div class="tiles"><div class="stat sx"><b>${f.boost?"2× XP":"Total XP"}</b><span>${BOLT}${f.xp}</span></div><div class="stat sg"><b>Gems</b><span>${GEM}${f.gems}</span></div><div class="stat sa"><b>${f.acc>=95?"Amazing":f.acc>=80?"Good":"Accuracy"}</b><span>${TARGET}${f.acc}%</span></div><div class="stat stt"><b>${f.sec<90?"Speedy":"Time"}</b><span>${CLOCK}${tm}</span></div></div>
   ${f.cb?`<p class="cbx">${FLAME} Combo bonus: +${f.cb} XP for ${f.maxCombo} in a row</p>`:""}</div><div class="foot"><div class="fin"><div></div><button class="go" id="home">Continue</button></div></div></div>`;return}
  const s=L.steps[L.i];let body="",ready=false;const tag=MODEL[L.mode]&&L.i===0?`<p class="jt">${MODEL[L.mode]}${L.test?`: ${LIVES} mistakes allowed${L.mode==="legend"?", no hints":""}`:""}</p>`:"";
- kpop.hidden=true;kalt.hidden=true;
+
  const nwt=`<p class="nwtag">${NWI}New word</p>`,ktag=(s.nw?nwt:"")+tag;
  if(s.t==="intro"){body=`${nwt}<p class="kind">Learn this one</p>${P(`<b class="big" data-kara="${esc(s.w.is)}">${tapText(s.w.is)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<p class="note" style="text-align:start">Say it out loud a couple of times, then continue.</p>`}
  else if(s.o){const toIs=s.t==="mcEn";body=`${ktag}<p class="kind">${toIs?"Which one means this?":"What does this mean?"}</p>${P(`<b class="big"${toIs?"":` data-kara="${esc(s.w.is)}"`}>${toIs?enHints(s.w.en,s.w,L.hints):showIs(s,L.hints)}</b>`,toIs?"":s.w.is)}<div class="opts">${s.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===s.w?" right":""}${L.checked&&L.sel===i&&o!==s.w?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(toIs?o.is:o.en)}</button>`).join("")}</div>`;ready=L.sel!==null}
- else if(s.t==="type"||s.t==="listen"){body=ktag+(s.t==="listen"?`<p class="kind">Type what you hear</p><div class="lis">${spk()}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Write this in Icelandic</p>${P(`<b class="big">${enHints(s.w.en,s.w,L.hints)}</b>`)}`)+`${TOUCH()?kbHTML():`<form id="tf"><input type="text" id="ti" value="${esc(L.typed)}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in Icelandic" aria-label="Your answer"${L.checked?" disabled":""}></form><div class="keys">${["á","é","í","ó","ú","ý","æ","ö","þ","ð"].map(k=>`<button data-k="${k}"${L.checked?" disabled":""}>${k}</button>`).join("")}</div>`}${s.t==="listen"?`${L.checked?"":`<button class="cantl" id="nolis">Can’t listen now</button>`}`:""}`;ready=!!L.typed.trim()}
+ else if(s.t==="type"||s.t==="listen"){body=ktag+(s.t==="listen"?`<p class="kind">Type what you hear</p><div class="lis">${spk()}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Write this in Icelandic</p>${P(`<b class="big">${enHints(s.w.en,s.w,L.hints)}</b>`)}`)+`<form id="tf"><textarea id="ti" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type in Icelandic" aria-label="Your answer"${L.checked?" disabled":""}>${esc(L.typed)}</textarea></form><div class="keys">${["á","é","í","ó","ú","ý","æ","ö","þ","ð"].map(k=>`<button data-k="${k}"${L.checked?" disabled":""}>${k}</button>`).join("")}</div>${s.t==="listen"?`${L.checked?"":`<button class="cantl" id="nolis">Can’t listen now</button>`}`:""}`;ready=!!L.typed.trim()}
  else if(s.t==="gap"){const g=s.g,t=s.w.is.split(" "),fill=L.checked?g.word:L.sel!==null?g.o[L.sel]:"";
   body=`${ktag}<p class="kind">Select the missing word</p><div class="gapc"><p class="gaps">${t.map((x,i)=>i===g.i?`<span class="gapb${fill?" full":""}${L.checked?(L.res?" ok":" no"):""}">${esc(fill)||"&nbsp;"}</span>${esc(x.slice(x.replace(/[?!.,…]+$/,"").length))}`:L.checked?tapText(x):`<span class="wq">${esc(x)}</span>`).join(" ")}${L.checked?" "+sayBtn(s.w.is):""}</p><p class="gapen">${esc(s.w.en)}</p></div><div class="opts gapo">${g.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===g.word?" right":""}${L.checked&&L.sel===i&&o!==g.word?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(o)}</button>`).join("")}</div>`;ready=L.sel!==null}
  else if(s.t==="build"||s.t==="lbuild"||s.t==="ebuild"){body=`${ktag}${s.t==="ebuild"?`<p class="kind">What does this mean?</p>${P(`<b class="big" data-kara="${esc(s.w.is)}">${showIs(s,L.hints)}</b>`,s.w.is)}`:s.t==="lbuild"?`<p class="kind">Tap what you hear</p><div class="lis">${spk()}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Translate this sentence</p>${P(`<b class="big">${enHints(s.w.en,s.w,L.hints)}</b>`)}`}<div class="ansline">${L.built.map((bi,k)=>`<button class="tile${L.checked?(L.res?" right":" wrong"):""}" data-u="${k}"${L.checked?" disabled":""}>${esc(s.b[bi])}</button>`).join("")}</div><div class="bank">${s.b.map((t,bi)=>{const u=L.built.includes(bi);return`<button class="tile${u?" used":""}" data-b="${bi}"${u||L.checked?" disabled":""}>${esc(t)}</button>`}).join("")}</div>${s.t==="lbuild"?`${L.checked?"":`<button class="cantl" id="nolis">Can’t listen now</button>`}`:""}`;ready=L.built.length>0}
@@ -337,9 +300,9 @@ function lessonView(){
  if(L.checked){const ok=L.res,toEn=s.t==="mcIs"||s.t==="ebuild",ans=s.w?(toEn?s.w.en:s.w.is):"";foot=`<div class="foot ${ok?"ok":"no"}"><div class="fin"><div class="fmsg"><span class="fic">${ok?CHECK:XMARK}</span><div><h3>${ok?pick(PRAISE):pick(OOPS)}${L.cmsg?` <span class="cpill">${FLAME}${L.cmsg}</span>`:""}</h3><p>${ok?(s.w?`${tapText(s.w.is)} = ${esc(s.w.en)}`:"All pairs matched."):(L.note||`Correct answer: <b>${toEn?esc(ans):tapText(ans)}</b>`)}</p></div></div>${s.w?`<button class="expl" id="expl">Explain my answer</button>`:""}<button class="${ok?"go":"bad"}" id="cont">Continue</button></div></div>`}
  else if(s.t==="intro")foot=`<div class="foot"><div class="fin"><div></div><button class="go" id="cont">Continue</button></div></div>`;
  else if(s.t==="match")foot=`<div class="foot"><div class="fin"><div></div><button class="go" disabled>Check</button></div></div>`;
- else foot=`<div class="foot">${TOUCH()&&(s.t==="type"||s.t==="listen")?kbKeys():""}<div class="fin"><button class="skip" id="skip">Skip</button><button class="go" id="chk"${ready?"":" disabled"}>Check</button></div></div>`;
+ else foot=`<div class="foot"><div class="fin"><button class="skip" id="skip">Skip</button><button class="go" id="chk"${ready?"":" disabled"}>Check</button></div></div>`;
  const hot=S.combo>=5&&L.mode!=="legend",prog=(L.test?L.i:L.good)/L.total*100;
- app.innerHTML=`<div class="lesson${L.mode==="legend"?" lgd":""}${TOUCH()&&!L.checked&&(s.t==="type"||s.t==="listen")?" haskb":""}"><div class="ltop"><button id="quit" aria-label="Quit lesson">${XMARK}</button><div class="mwrap">${S.combo>=3&&L.mode!=="legend"?`<span class="cbtag${hot?" hot":""}">Combo ×${S.combo}</span>`:""}<div class="meter${hot?" hot":""}"><i style="width:${prog}%"></i></div></div><span class="hp" title="${L.test?"Mistakes left":"Unlimited hearts"}">${HEART}${L.test?Math.max(0,LIVES-L.mistakes):"∞"}</span></div><div class="lbody">${body}</div>${foot}</div>${L.expl&&L.checked?`<div class="dlg xdlg" id="xbg"><div><h3>${pick(["Here's the scoop","Let's break it down","The royal explanation"])}</h3>${explainHTML(s)}<button class="pri" id="xok">Got it</button></div></div>`:L.quit?`<div class="dlg"><div>${AV.replace('class="puf"','class="puf" style="width:90px;margin:auto"')}<h3>Wait, Queen, don't go!</h3><p>You'll lose your progress in this lesson.</p><button class="pri" id="stay">Keep learning</button><button id="home">End lesson</button></div></div>`:""}`;
+ app.innerHTML=`<div class="lesson${L.mode==="legend"?" lgd":""}"><div class="ltop"><button id="quit" aria-label="Quit lesson">${XMARK}</button><div class="mwrap">${S.combo>=3&&L.mode!=="legend"?`<span class="cbtag${hot?" hot":""}">Combo ×${S.combo}</span>`:""}<div class="meter${hot?" hot":""}"><i style="width:${prog}%"></i></div></div><span class="hp" title="${L.test?"Mistakes left":"Unlimited hearts"}">${HEART}${L.test?Math.max(0,LIVES-L.mistakes):"∞"}</span></div><div class="lbody">${body}</div>${foot}</div>${L.expl&&L.checked?`<div class="dlg xdlg" id="xbg"><div><h3>${pick(["Here's the scoop","Let's break it down","The royal explanation"])}</h3>${explainHTML(s)}<button class="pri" id="xok">Got it</button></div></div>`:L.quit?`<div class="dlg"><div>${AV.replace('class="puf"','class="puf" style="width:90px;margin:auto"')}<h3>Wait, Queen, don't go!</h3><p>You'll lose your progress in this lesson.</p><button class="pri" id="stay">Keep learning</button><button id="home">End lesson</button></div></div>`:""}`;
  const ti=document.getElementById("ti");if(ti&&!L.checked){ti.focus();ti.setSelectionRange(ti.value.length,ti.value.length)}}
 /* ---------- Explain my answer: what went wrong, word by word, and the grammar behind it ---------- */
 const gl=t=>{const d=DICT[(t||"").toLowerCase().replace(/[?!.,:]/g,"")];return d?` <i class="xgl">(${esc(d)})</i>`:""};
@@ -363,7 +326,7 @@ function explainHTML(s){const w=s.w,ok=L.res,a=L.ans,parts=[];
  else{const en=s.t==="ebuild",right=en?etoks(w.en).join(" "):[w.is,...(w.alt||[])].sort((x,y)=>lev(norm(x),norm(a))-lev(norm(y),norm(a)))[0],ra=norm(a).split(" "),rr=norm(right).split(" ");
   const loose=x=>bare(x).replace(/th/g,"t");
   if(!en&&loose(a)===loose(right)&&ra.length===rr.length){const d=rr.map((y,i)=>[ra[i],y]).filter(([x,y])=>x!==y);
-   parts.push(`<p>So close: only the special letters were off. ${d.map(([x,y])=>`You wrote <b>${esc(x)}</b>, it's <b>${esc(y)}</b>.`).join(" ")}</p><p class="xs">In Icelandic these are different letters, not decorations: <b>a</b> and <b>á</b> sound different (á is “ow”). Hold a key on the keyboard to get them.${d.some(z=>/[þð]/.test(z[1]))?" <b>þ</b> is the “th” in <i>thin</i>; <b>ð</b> is the “th” in <i>this</i>.":""}</p>`)}
+   parts.push(`<p>So close: only the special letters were off. ${d.map(([x,y])=>`You wrote <b>${esc(x)}</b>, it's <b>${esc(y)}</b>.`).join(" ")}</p><p class="xs">In Icelandic these are different letters, not decorations: <b>a</b> and <b>á</b> sound different (á is “ow”). Tap them in the row under the answer box.${d.some(z=>/[þð]/.test(z[1]))?" <b>þ</b> is the “th” in <i>thin</i>; <b>ð</b> is the “th” in <i>this</i>.":""}</p>`)}
   else if([...ra].sort().join()===[...rr].sort().join())parts.push(`<p>All the right words, just in a different order. It goes: <b>${esc(right)}</b>.</p>`);
   else{const rs=new Set(rr),ys=new Set(ra),orig=right.replace(/[?!.,…¿¡]/g,"").split(/\s+/),miss=orig.filter(x=>!ys.has(norm(x)));
    parts.push(`<p>Your answer: ${ra.map(x=>rs.has(x)?`<span class="xok">${esc(x)}</span>`:`<span class="xno">${esc(x)}</span>`).join(" ")}</p>${miss.length?`<p>Missing: ${miss.map(x=>`<b>${esc(x)}</b>${en?"":gl(x)}`).join(", ")}</p>`:""}<p>Correct: <b>${esc(right)}</b></p>`)}}
@@ -534,7 +497,15 @@ function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L)ret
 function home(){L=null;SP=null;RA.pause();MG=null;if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
 function leaveStory(){SP=null;RA.pause();clearTimeout(raT);if(location.hash!=="#stories")location.hash="stories";else render();window.scrollTo(0,0)}
 app.addEventListener("input",e=>{if(e.target.id==="ti"){L.typed=e.target.value;const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}});
-app.addEventListener("submit",e=>{e.preventDefault();if(L&&!L.checked)check()});
+app.addEventListener("submit",e=>{e.preventDefault();if(!L||L.checked)return;if(TOUCH())document.activeElement.blur();else check()});
+/* While the phone's keyboard is up, the lesson tucks the top bar away so the question, the answer box and Check all fit above it */
+if(window.visualViewport){const vv=visualViewport;let full=vv.height;addEventListener("orientationchange",()=>{full=0});
+ const kbUp=()=>{const typing=!!(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName));if(!typing)full=vv.height;else full=Math.max(full,innerHeight*.6);
+ const up=!!(L&&!L.checked&&typing&&document.activeElement.id==="ti"&&vv.height<full*.82);
+ if(up!==document.body.classList.contains("kbup")){document.body.classList.toggle("kbup",up);if(up)window.scrollTo(0,0)}};
+ vv.addEventListener("resize",kbUp);document.addEventListener("focusout",()=>setTimeout(kbUp,400));document.addEventListener("focusin",()=>setTimeout(kbUp,400))}
+/* the special-letter buttons type into the box without closing the keyboard */
+app.addEventListener("mousedown",e=>{if(e.target.closest&&e.target.closest(".keys button"))e.preventDefault()});
 app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.node")){popNode=null;render();if(!e.target.closest("button,#card"))return}
  const b=e.target.closest("button,#card");if(!b||b.disabled)return;const d=b.dataset;
  if(d.tw){e.stopPropagation();return showTip(b)}
@@ -571,7 +542,6 @@ app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.
  if(b.id==="expl"){L.expl=true;return render()}
  if(b.id==="xok"){L.expl=false;return render()}
  if(d.o!==undefined){L.sel=+d.o;return render()}
- if(d.kb!==undefined){if(eat){eat=false;return}if(IOS)haptic();return kbType(d.kb)}
  if(d.k){const i=document.getElementById("ti"),s=i.selectionStart??i.value.length,en=i.selectionEnd??s;i.value=i.value.slice(0,s)+d.k+i.value.slice(en);L.typed=i.value;document.getElementById("chk").disabled=false;i.focus();i.setSelectionRange(s+1,s+1);return}
  if(d.b!==undefined){L.built.push(+d.b);return render()}
  if(d.u!==undefined){L.built.splice(+d.u,1);return render()}
@@ -582,10 +552,10 @@ document.getElementById("gemBtn").addEventListener("click",()=>{if(L||SP)return;
 document.addEventListener("keydown",e=>{if(!modal.hidden)return;
  if(SP&&!SP.fin&&e.key==="Enter"){const n=document.getElementById("snext")||document.getElementById("rnext");if(n&&!n.disabled){e.preventDefault();n.click()}return}
  if(L){if(L.quit||L.fin||L.fail)return;const s=L.steps[L.i];
+  if(e.key==="Enter"&&e.target.id==="ti"){e.preventDefault();if(L.checked)next();else if(TOUCH())e.target.blur();else check();return}
   if(L.expl&&(e.key==="Enter"||e.key==="Escape")){e.preventDefault();L.expl=false;return render()}
   if(e.key==="Enter"&&!e.target.closest("form")){e.preventDefault();if(L.checked||s.t==="intro")next();else check()}
   else if(L.checked&&e.key==="Enter"){e.preventDefault();next()}
-  else if(TOUCH()&&(s.t==="type"||s.t==="listen")&&!L.checked&&!e.metaKey&&!e.ctrlKey&&(e.key==="Backspace"||e.key.length===1)){e.preventDefault();kbType(e.key==="Backspace"?"⌫":e.key.toLowerCase())}
   else if((s.o||s.g)&&!L.checked&&/^[1-4]$/.test(e.key)&&+e.key<=(s.o||s.g.o).length&&!e.target.closest("input")){L.sel=+e.key-1;render()}
   return}
  if(view()!=="match"||!MG||!MG.L||MG.fin||e.target.closest("input,select")||!/^[0-9]$/.test(e.key))return;
