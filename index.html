@@ -160,7 +160,22 @@ body.inl main{max-width:none;padding:0}
 .meter{flex:1;height:18px;background:var(--line);border-radius:12px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--green);border-radius:12px;transition:width .35s;position:relative;min-width:18px}
 .meter i::after{content:"";position:absolute;left:10px;right:10px;top:4px;height:5px;border-radius:4px;background:rgba(255,255,255,.3)}
-.meter.hot i{background:var(--ice);box-shadow:0 0 12px var(--ice)}
+.mwrap{flex:1;position:relative;display:flex}.mwrap .meter{flex:1}
+.cbtag{position:absolute;left:16px;bottom:calc(100% + 3px);font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--green);animation:cbin .3s ease}.cbtag.hot{color:#ffb800}
+@keyframes cbin{from{transform:translateY(6px);opacity:0}}
+.meter.hot i{background:linear-gradient(90deg,#ffd84a,#ffb800);box-shadow:0 0 10px rgba(255,190,0,.55)}
+.nwtag{display:flex;align-items:center;gap:10px;margin:6px 0 -6px;color:#c37ff5;font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase}.nwtag svg{width:28px;height:28px;flex:none}
+.singing .tw,.singing .wq{opacity:.4;transition:opacity .12s}.singing .lit{opacity:1}
+.puf.talk{animation:talk .34s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes talk{50%{transform:translateY(-3px) rotate(-1.5deg) scaleY(1.02)}}
+@media(prefers-reduced-motion:reduce){.puf.talk{animation:none}}
+@media(pointer:coarse){.opt kbd{display:none}}
+.gapc{border:2px solid var(--line);border-radius:16px;padding:18px 18px 14px;margin-bottom:22px}
+.gaps{font-size:clamp(20px,4.6vw,25px);font-weight:700;line-height:1.7;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .3em}
+.gapb{display:inline-block;min-width:4.2em;border-bottom:2px solid var(--mute);text-align:center;color:var(--sky)}.gapb.ok{color:var(--green);border-color:var(--green)}.gapb.no{color:var(--red,#ea2b2b);border-color:currentColor}
+.gaps .say{position:static;display:inline-flex;vertical-align:middle;margin-left:4px}
+.gapen{margin:8px 0 0;color:var(--soft);font-size:16px}
+.gapo .opt{justify-content:center}
 .lesson.lgd .meter i{background:var(--gold)}
 .hp{display:flex;gap:4px;align-items:center;font-weight:900;color:var(--red);font-size:18px}.hp .ic{width:28px;height:28px}
 .combo{display:flex;align-items:center;gap:2px;font-weight:900;color:var(--orange)}.combo.hot{color:var(--ice)}.combo .ic{width:22px;height:22px}
