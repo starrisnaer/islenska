@@ -277,7 +277,7 @@ const KB=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j"
 const KALT={a:"aáæ",e:"eé",i:"ií",o:"oóö",u:"uú",y:"yý",d:"dð",t:"tþ"};
 const ansBox=()=>`<div id="ta" class="kbin${L.checked?" off":""}" role="textbox" aria-label="Your answer" aria-readonly="true">${L.typed?esc(L.typed):`<span class="ph">Type in Icelandic</span>`}${L.checked?"":`<i class="caret"></i>`}</div>`;
 const kbHTML=()=>ansBox();
-const kbKeys=()=>(`<div class="kb">${KB.map((r,ri)=>`<div${ri===1?' class="kmid"':""}>${r.map(k=>`<button data-kb="${k}" class="${k==="⌫"?"kdel":k===" "?"kspace":""}" aria-label="${k==="⌫"?"Delete":k===" "?"Space":k}${KALT[k]?", hold for "+[...KALT[k].slice(1)].join(" "):""}">${k===" "?"space":k}${KALT[k]?`<i class="khint">${KALT[k].slice(1)}</i>`:""}</button>`).join("")}</div>`).join("")}</div>`);
+const kbKeys=()=>(`<div class="kb">${KB.map((r,ri)=>`<div${ri===1?' class="kmid"':""}>${ri===2?'<i class="kgap" aria-hidden="true"></i>':""}${r.map(k=>`<button data-kb="${k}" class="${k==="⌫"?"kdel":k===" "?"kspace":""}" aria-label="${k==="⌫"?"Delete":k===" "?"Space":k}${KALT[k]?", hold for "+[...KALT[k].slice(1)].join(" "):""}">${k===" "?"space":k}${KALT[k]?`<i class="khint">${KALT[k].slice(1)}</i>`:""}</button>`).join("")}</div>`).join("")}</div>`);
 /* Key feel, like the iPhone keyboard: a little tap you can feel and a pop-up of the letter above your finger.
    Phones that allow it vibrate; Safari on iPhone (iOS 18+) gives a light tap when a hidden switch is toggled. */
 /* iPhone: Safari (iOS 18+) taps the Taptic Engine when a switch is toggled, but only inside a real click (finger up), not on touch-down. */

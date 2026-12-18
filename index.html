@@ -206,27 +206,28 @@ input[type=text]{width:100%;font:inherit;font-size:20px;font-weight:700;padding:
 .kbin .ph{color:var(--mute);font-weight:600}
 .kbin .caret{display:inline-block;width:2px;height:1.15em;background:var(--sky);vertical-align:text-bottom;margin-left:1px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.kb{display:grid;gap:6px;margin:-4px -12px 12px;user-select:none;-webkit-user-select:none}
+/* In-app keyboard, shaped like the iPhone's (that's what Duolingo shows when you type) */
+.kb{--key:light-dark(#fff,#4a5a63);--key2:light-dark(#acb2bc,#2b3a41);--kbg:light-dark(#d3d6dc,#1b282e);--ksh:light-dark(#898a8d,#0a1216);--k:calc((100% - 54px)/10);
+ display:grid;gap:11px;margin:-16px -16px 12px;padding:8px 3px 10px;background:var(--kbg);user-select:none;-webkit-user-select:none}
 .haskb .lbody{padding-top:8px;padding-bottom:12px}
 .haskb .kind{margin-bottom:10px}
 .haskb .sayrow{margin-bottom:12px}.haskb .sayrow .puf{width:66px}
 .haskb .lis{margin-bottom:12px}.haskb .lis .puf{width:66px}
 .haskb .foot{padding-top:12px}
-.kb>div{display:flex;gap:4px;justify-content:center}
-@media(min-width:640px){.kb{max-width:620px;margin:-4px auto 12px}}
-.kb button{position:relative;flex:1 1 0;min-width:0;max-width:calc((100% - 36px)/10);height:46px;padding:0;font-size:21px;font-weight:600;text-transform:none;letter-spacing:0;border-radius:9px;touch-action:none;-webkit-touch-callout:none}
-.kb .kmid{padding:0 calc((100% - 36px)/20)}
-.kb .khint{position:absolute;top:2px;right:4px;font-style:normal;font-size:9px;font-weight:700;line-height:1;color:var(--mute);letter-spacing:-.5px}
-#kalt{position:fixed;z-index:61;display:flex;align-items:center;pointer-events:none;background:var(--bg);border:2px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.kb>div{display:flex;gap:6px;justify-content:center}
+@media(min-width:640px){.kb{max-width:620px;margin:-4px auto 12px;border-radius:12px}}
+.kb button{position:relative;flex:0 0 var(--k);min-width:0;height:44px;padding:0;border:0;border-radius:6px;background:var(--key);box-shadow:0 1px 0 var(--ksh);color:var(--ink);font:400 23px -apple-system,"SF Pro Text",system-ui,sans-serif;text-transform:none;letter-spacing:0;touch-action:none;-webkit-touch-callout:none;transition:none}
+.kb .khint{position:absolute;top:3px;right:4px;font:600 9px/1 -apple-system,system-ui,sans-serif;color:var(--soft);opacity:.8;letter-spacing:-.5px}
+#kalt{position:fixed;z-index:61;display:flex;align-items:center;pointer-events:none;background:light-dark(#fff,#4a5a63);border:0;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #kalt[hidden]{display:none}
-#kalt span{display:flex;align-items:center;justify-content:center;height:calc(100% - 8px);border-radius:8px;font-size:26px;font-weight:600;color:var(--ink)}
+#kalt span{display:flex;align-items:center;justify-content:center;height:calc(100% - 8px);border-radius:8px;font:400 26px -apple-system,system-ui,sans-serif;color:var(--ink)}
 #kalt span.on{background:var(--sky);color:#fff}
-.kb button:active,.kb button.down{transform:translateY(2px);box-shadow:none}
-.kb button.down{background:var(--line)}
-#kpop{position:fixed;z-index:60;pointer-events:none;display:flex;justify-content:center;padding-top:6px;font-size:38px;font-weight:600;line-height:1.1;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px 12px 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.kb button:active,.kb button.down{transform:none;background:var(--key2);box-shadow:0 1px 0 var(--ksh)}
+.kb .kdel:active,.kb .kdel.down{background:var(--key)}
+#kpop{position:fixed;z-index:60;pointer-events:none;display:flex;justify-content:center;padding-top:6px;font:400 36px/1.15 -apple-system,system-ui,sans-serif;color:var(--ink);background:light-dark(#fff,#4a5a63);border:0;border-radius:12px 12px 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #kpop[hidden]{display:none}
-.kb .kdel{flex:1.5 1 0;max-width:none;font-size:18px}
-.kb .kspace{max-width:62%;flex:6 1 0;height:38px;font-size:15px;color:var(--soft)}
+.kb .kdel,.kb .kgap{flex:0 0 calc(var(--k)*1.35)}.kb .kdel{margin-left:calc(var(--k)*.15 + 3px);background:var(--key2);font-size:20px}.kb .kgap{margin-right:calc(var(--k)*.15 + 3px)}
+.kb .kspace{flex:0 0 calc(var(--k)*5 + 24px);font-size:16px;color:var(--ink)}
 .keys button{min-width:46px;font-size:19px;padding:6px 10px;text-transform:none}
 .ansline{min-height:124px;display:flex;flex-wrap:wrap;gap:12px 8px;padding:6px 0;align-content:flex-start;background:repeating-linear-gradient(to bottom,transparent 0,transparent 58px,var(--line) 58px,var(--line) 60px)}
 .bank{display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:center;margin-top:28px}
