@@ -59,7 +59,7 @@ function grade(w,good){const c=S.cards[w.id]=st(w);c.box=good?Math.min(c.box+1,I
 const unlocked=l=>{const i=LESSONS.indexOf(l);return i===0||!!S.done[LESSONS[i-1].id]};
 
 /* placement (first ever run) and migration to this version */
-if(!S.placed){UNITS.filter(u=>u.basic).forEach(u=>u.lessons.forEach(l=>{S.done[l.id]=Math.max(S.done[l.id]||0,3);l.words.forEach(w=>{const c=S.cards[w.id]=st(w);c.seen=1;if(c.box<2){c.box=2;c.due=Date.now()}})}));S.placed=1;save()}
+/* New learners start at the very first A1 unit: nothing is marked as tested out. */
 const FIRST3=!S.v3;
 if(FIRST3){UNITS.forEach(u=>{const r=u.lessons[u.lessons.length-1];if(u.lessons.filter(l=>!l.review).every(l=>S.done[l.id]))S.done[r.id]=S.done[r.id]||1});S.v3=1;save()}
 /* v4: new units and lessons that landed behind her progress count as done, so nothing ahead gets locked */
