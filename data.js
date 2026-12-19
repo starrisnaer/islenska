@@ -117,7 +117,7 @@ const LETTERS=[["Á á","“ow” as in cow","Ást (love)"],["É é","“yeh” 
 
 /* Cast: voice = which recorded voice reads their lines */
 const CAST={
- queen:{name:"Queen",voice:"queen",desc:"Your boyfriend, and a king in his own mind. Loves pizza. Keeps losing his crown.",line:"Hvar er kórónan mín?"},
+ queen:{name:"Queen",voice:"queen",desc:"Your boyfriend, and a king in his own mind. Loves coffee and nicotine. Keeps losing his crown.",line:"Hvar er kórónan mín?"},
  jess:{name:"Jess",voice:"jess",desc:"That's you! Brilliant, quick, and the actual royalty around here.",line:"Ég er að læra íslensku."},
  sigga:{name:"Sigga amma",voice:"sigga",desc:"Knits a lopapeysa a day. Kind, blunt, and possibly a retired viking.",line:"Ég er ekki skrímsli."},
  bjossi:{name:"Bjössi",voice:"bjossi",desc:"Runs the café by day and the radio show by morning. Very dramatic about the weather.",line:"Hér koma fréttirnar."},
