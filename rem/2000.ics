@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Islenska//Daily reminder//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:islenska-daily-2000@islenska-app
+DTSTAMP:20261219T120000Z
+DTSTART:20261220T200000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:Íslenska time 👑
+DESCRIPTION:Queen misses you! Five minutes of Icelandic: https://starrisnaer.github.io/islenska/
+URL:https://starrisnaer.github.io/islenska/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Íslenska time 👑
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

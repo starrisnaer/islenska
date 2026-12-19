@@ -55,7 +55,7 @@ const boostOn=()=>Date.now()<S.boostUntil;
 function addXp(n){if(boostOn())n*=2;if(S.xpDay!==today()){S.xpDay=today();S.dayXp=0}S.dayXp+=n;S.xp+=n;const w=wkey();S.xpw=S.xpw||{};S.xpw[w]=(S.xpw[w]||0)+n;return n}
 function practised(){const t=today();if(!S.days.includes(t))S.days.push(t);if(S.last===t)return;S.streak=S.last===yday()?S.streak+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
 const curStreak=()=>S.last===today()||S.last===yday()?S.streak:0;
-function grade(w,good){const c=S.cards[w.id]=st(w);c.box=good?Math.min(c.box+1,INT.length-1):0;c.due=Date.now()+INT[c.box]*DAY-36e5;c.seen=1;practised();save()}
+function grade(w,good){const c=S.cards[w.id]=st(w);c.box=good?Math.min(c.box+1,INT.length-1):0;c.due=Date.now()+INT[c.box]*DAY-36e5;if(!c.seen)c.met=today();c.seen=1;practised();save()}
 const unlocked=l=>{const i=LESSONS.indexOf(l);return i===0||!!S.done[LESSONS[i-1].id]};
 
 /* placement (first ever run) and migration to this version */
@@ -235,13 +235,14 @@ function standings(k,lg,at){const me=(S.xpw||{})[k]||0;
  rows.sort((a,b)=>b.xp-a.xp||(a.me?-1:b.me?1:0));return rows}
 function lgSettle(){const cur=wkey();if(S.lgw===cur)return;const prev=S.lgw;S.lg=S.lg||0;S.lgw=cur;
  if(!prev||!(S.xpw||{})[prev]){save();return}
- const rows=standings(prev,S.lg,wkEnd(prev).getTime()-1),rank=rows.findIndex(x=>x.me)+1,old=S.lg;
+ const rows=standings(prev,S.lg,wkEnd(prev).getTime()-1),rank=rows.findIndex(x=>x.me)+1,old=S.lg;S.lgPrev=old;
  if(rank<=UP&&S.lg<LEAGUES.length-1)S.lg++;else if(rank>BOARD-DOWN&&S.lg>0)S.lg--;
  const prize=[100,60,40][rank-1]||0;S.gems+=prize;S.lgBest=Math.max(S.lgBest||0,S.lg);
  for(const k in S.xpw)if(k<prev)delete S.xpw[k];save();
  const L2=LEAGUES[S.lg],up=S.lg>old,down=S.lg<old;
  pop({art:lgBadge(S.lg,96),title:up?`Promoted to the ${L2[1]} League!`:down?`Back to the ${L2[1]} League`:`You stayed in the ${L2[1]} League`,
-  body:`You finished <b>#${rank}</b> last week with ${rows[rank-1].xp} XP.${prize?` That's a podium finish: <b>+${prize} gems</b>!`:""}${down?" A fresh week starts now. Þetta reddast!":up?" Konungleg frammistaða!":""}`,btns:[["ok","Continue","pri"]]})}
+  body:`You finished <b>#${rank}</b> last week with ${rows[rank-1].xp} XP.${prize?` That's a podium finish: <b>+${prize} gems</b>!`:""}${down?" A fresh week starts now. Þetta reddast!":up?" Konungleg frammistaða!":""}`,btns:[["ok","Continue","pri"]]});
+ pop({art:`<span class="bigic">📅</span>`,title:"Your week in Icelandic",body:wkLabel(prev),extra:recapHTML(prev),btns:[["share","Send to Queen","pri"],["ok","Close"]],on:{share:()=>shareRecap(prev)}});if(up)loveCheck()}
 function lgBadge(i,sz){const[,,c,d]=LEAGUES[i],lk=i>(S.lg||0)&&i>(S.lgBest||0);
  return`<svg class="lgb${lk?" lk":""}" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 9v14c0 11-8 18-18 22C14 41 6 34 6 23V9z" fill="${lk?"#4a5560":d}"/><path d="M24 7 38 12v11c0 9-6 15-14 18-8-3-14-9-14-18V12z" fill="${lk?"#5d6a75":c}"/><path d="M24 7 38 12v5C30 15 18 15 10 17v-5z" fill="#fff" opacity=".25"/>${lk?`<path d="M19 22h10v8H19zM21 22v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#2c343c" stroke-width="2.4"/>`:`<path d="m24 15 2.6 5.4 5.9.8-4.3 4.1 1 5.9L24 28.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#fff" opacity=".9"/>`}</svg>`}
 function leftTxt(){const ms=wkEnd(wkey())-Date.now(),h=Math.ceil(ms/36e5);return h>=48?Math.floor(h/24)+" days":h>=24?"1 day "+(h-24)+" h":h+" hours"}
@@ -255,6 +256,45 @@ function leagues(){lgSettle();const lg=S.lg||0,k=wkey(),rows=standings(k,lg,Date
  <div class="lboard">${list}</div><p class="note">A new league week starts every Monday. Top 3 win 100, 60 and 40 gems.</p></div>`}
 const UPI=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4 4 13h5v7h6v-7h5z" fill="currentColor"/></svg>`,DNI=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20 4 11h5V4h6v7h5z" fill="currentColor"/></svg>`,CLOCKI=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 const MEDAL=n=>`<svg viewBox="0 0 24 24" width="30" height="30" aria-label="#${n}"><path d="M7 2h4l2 6H9zM13 2h4l-2 6h-4z" fill="${["#1a73d9","#e5323f","#14a38b"][n-1]}"/><circle cx="12" cy="15" r="7" fill="${["#f7b500","#b8c4cf","#cd7f32"][n-1]}"/><text x="12" y="19" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${n}</text></svg>`;
+/* ---------- Love letters from Queen: each one unlocks at a milestone ---------- */
+const meet=w=>{const c=S.cards[w.id]=st(w);if(!c.seen){c.seen=1;c.met=today()}};
+const unitDone=u=>u.lessons.every(l=>S.done[l.id]);
+const LOVEC={first:()=>sv("lessons")>=1,streak3:()=>curStreak()>=3,streak7:()=>curStreak()>=7,streak30:()=>curStreak()>=30,streak100:()=>curStreak()>=100,
+ story:()=>sv("stories")>=1,unit:()=>UNITS.some(unitDone),legend:()=>Object.keys(S.legend).length>0,league:()=>(S.lgBest||0)>=1,
+ words100:()=>WORDS.filter(seen).length>=100,xp1000:()=>S.xp>=1000,sec1:()=>SECS[0].units.every(ui=>unitDone(UNITS[ui])),
+ a1:()=>SECS.filter(x=>/A1/.test(x.lvl)).every(x=>x.units.every(ui=>unitDone(UNITS[ui]))),xmas:()=>{const d=new Date();return d.getMonth()===11&&d.getDate()>=24&&d.getDate()<=26}};
+const ENV=open=>`<svg class="env${open?" open":""}" viewBox="0 0 120 90" aria-hidden="true"><rect x="8" y="18" width="104" height="66" rx="8" fill="#ffe3ec" stroke="#f08fb8" stroke-width="3"/>${open?`<rect x="24" y="4" width="72" height="50" rx="4" fill="#fffaf2" stroke="#ecd9c6" stroke-width="2"/><path d="M34 18h52M34 27h40M34 36h46" stroke="#d9c5b0" stroke-width="2.5" stroke-linecap="round"/><path d="M8 26l52 30 52-30v52a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffd0df" stroke="#f08fb8" stroke-width="3" stroke-linejoin="round"/>`:`<path d="M10 22l50 36 50-36" fill="#ffd0df" stroke="#f08fb8" stroke-width="3" stroke-linejoin="round"/>`}<path d="M10 80l38-28M110 80L72 52" stroke="#f3a6c4" stroke-width="3"/><path d="M60 ${open?76:66}c-7-5-11-8-11-12a5 5 0 0 1 11-2 5 5 0 0 1 11 2c0 4-4 7-11 12z" fill="#e5326b"/></svg>`;
+const letterHTML=x=>`<div class="letter"><p class="lt-to">Elsku Jess,</p>${x.is?`<p class="lt-is">${esc(x.is)} ${sayBtn(x.is,false,"queen")}</p><p class="lt-en">${esc(x.en)}</p>`:""}<p>${esc(x.body)}</p><p class="lt-from">Þinn, Queen 👑</p></div>`;
+function openLove(id,fresh){const x=LOVE.find(l=>l.id===id);if(!x)return;pop({cls:"lovepop",art:ENV(true),title:(fresh?"A letter from Queen! ":"")+esc(x.title),extra:letterHTML(x),btns:[["ok","Takk, Queen ❤","pri"]],sound:fresh},fresh);if(fresh)setTimeout(()=>{if(!modal.hidden)confetti()},400)}
+function loveCheck(){S.love=S.love||{};let n=0;for(const x of LOVE){if(S.love[x.id]||!LOVEC[x.id]||!LOVEC[x.id]())continue;S.love[x.id]=today();n++;if(n<=2)openLove(x.id,true)}if(n)save();if(n>2)setTimeout(()=>toast(`${n-2} more letter${n>3?"s":""} from Queen in your profile`),600)}
+/* ---------- Daily reminder: a repeating calendar event with an alarm (no server needed) ---------- */
+const REMT=["0730","0800","0900","1200","1700","1900","2000","2100","2200"],remLab=t=>t.slice(0,2)+":"+t.slice(2);
+const remindHTML=()=>`<div class="remt">${REMT.map(t=>`<a class="chip${S.remind===t?" on":""}" href="rem/${t}.ics" data-rem="${t}">${remLab(t)}</a>`).join("")}</div><p class="xs">Opens your calendar: tap <b>Add</b> and you'll get a daily alarm. To change it later, delete the old event in Calendar.</p>`;
+/* ---------- Celebrations ---------- */
+function confetti(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const c=document.createElement("canvas");c.className="confetti";document.body.appendChild(c);const x=c.getContext("2d"),W=c.width=innerWidth*2,H=c.height=innerHeight*2,cols=["#e5323f","#f7b500","#1a73d9","#58cc02","#ce46a6","#25b5c9","#ffffff"];
+ const ps=Array.from({length:140},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*28,vy:-Math.random()*34-10,s:8+Math.random()*12,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.floor(Math.random()*cols.length)]}));let t=0;
+ (function f(){t++;x.clearRect(0,0,W,H);for(const p of ps){p.vy+=1.1;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-t/150);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}if(t<150)requestAnimationFrame(f);else c.remove()})()}
+function fanfare(){if(S.mute)return;try{ac=ac||new AudioContext();const t=ac.currentTime;[[523,0],[659,.12],[784,.24],[1047,.36],[784,.56],[1047,.68],[1319,.8]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+d;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.2,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+(d>.7?.6:.2));o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.65)})}catch(e){}}
+/* ---------- Weekly recap ---------- */
+const wst=(k,f)=>{S.wst=S.wst||{};const w=wkey(),o=S.wst[w]=S.wst[w]||{lessons:0,stories:0,combo:0};f(o)};
+const lgOf=k=>k===wkey()?(S.lg||0):(S.lgPrev??S.lg??0);
+function weekStats(k){const e=dstr(wkEnd(k)),o=(S.wst||{})[k]||{lessons:0,stories:0,combo:0},words=Object.values(S.cards).filter(c=>c.met&&c.met>=k&&c.met<e).length,days=S.days.filter(d=>d>=k&&d<e).length;
+ const rows=standings(k,lgOf(k),k===wkey()?Date.now():wkEnd(k).getTime()-1),rank=rows.findIndex(r=>r.me)+1;return{...o,words,days,xp:(S.xpw||{})[k]||0,rank}}
+const wkLabel=k=>{const a=pd(k),b=new Date(a);b.setDate(b.getDate()+6);const f=d=>d.toLocaleDateString("en",{month:"short",day:"numeric"});return f(a)+" – "+f(b)};
+function recapText(k){const w=weekStats(k);return`Íslenska week 👑 ${wkLabel(k)}\n🔥 ${w.days} day${w.days===1?"":"s"} practised\n📚 ${w.words} new words\n✅ ${w.lessons} lesson${w.lessons===1?"":"s"}${w.stories?`, ${w.stories} stor${w.stories===1?"y":"ies"}`:""}\n⚡ ${w.xp} XP${w.combo>=5?` · best combo ${w.combo}`:""}\n🏆 #${w.rank} in the ${LEAGUES[lgOf(k)][1]} League\n— Jess`}
+const recapHTML=k=>{const w=weekStats(k);return`<div class="recap"><div><b>${w.days}</b><small>days</small></div><div><b>${w.words}</b><small>new words</small></div><div><b>${w.lessons}</b><small>lessons</small></div><div><b>${w.xp}</b><small>XP</small></div><div><b>#${w.rank}</b><small>league</small></div><div><b>${w.combo}</b><small>best combo</small></div></div>`};
+async function shareRecap(k){const text=recapText(k);try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e&&e.name==="AbortError")return}try{await navigator.clipboard.writeText(text);toast("Copied! Paste it to Queen")}catch(e){toast("Couldn't share right now")}}
+/* ---------- Speaking: record yourself, then compare with the native clip ---------- */
+const SPEAKOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)&&!(S.noSpeakUntil>Date.now());
+const MICI=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8.5 22h7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
+let REC=null,MINE=null;
+async function recToggle(){if(REC&&REC.state==="recording"){REC.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const ch=[],r=REC=new MediaRecorder(st);r.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  r.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(r._t);if(!L||L.steps[L.i].t!=="speak")return;if(L.rec)URL.revokeObjectURL(L.rec);L.rec=URL.createObjectURL(new Blob(ch,{type:r.mimeType||"audio/mp4"}));L.recing=false;render();playMine()};
+  r.start();L.recing=true;r._t=setTimeout(()=>{if(r.state==="recording")r.stop()},7000);render()}
+ catch(e){toast("The microphone isn't available. Tap “Can’t speak now” to skip.");L.recing=false;render()}}
+function playMine(){if(!L||!L.rec)return;try{MINE=MINE||new Audio();MINE.src=L.rec;MINE.play().catch(()=>{})}catch(e){}}
+function noSpeak(){if(REC&&REC.state==="recording")REC.stop();S.noSpeakUntil=Date.now()+36e5;save();for(let k=L.i;k<L.steps.length;k++){const s=L.steps[k];if(s.t==="speak")s.t=multi(s.w)?"build":"type"}prep();toast("No speaking for the next hour");render()}
 /* Winter snow on the path (December to February). */
 const WINTER=()=>[11,0,1].includes(new Date().getMonth());
 function snowLayer(){let el=document.getElementById("snow");if(!el){el=document.createElement("div");el.id="snow";el.setAttribute("aria-hidden","true");el.innerHTML=Array.from({length:28},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:-${(i*1.7)%14}s;animation-duration:${11+(i*2.3)%9}s;--s:${.5+((i*7)%10)/14};--dx:${((i*13)%40)-20}px">${i%3?"●":"❄"}</i>`).join("");document.body.appendChild(el)}
@@ -302,11 +342,12 @@ function matchStep(ws,pool){const mw=[...ws].slice(0,4);for(const w of[...shuffl
 function makeSteps(l,mode){
  const prev=REG.slice(0,REG.indexOf(l)).flatMap(x=>x.words);
  if(mode==="legend"){const ex=[];l.words.forEach(w=>shuffle(kinds(w,"legend")).slice(0,2).forEach(t=>ex.push({t,w})));shuffle(prev).slice(0,2).forEach(w=>ex.push({t:pick(kinds(w,"lprev")),w}));return shuffle(ex)}
- if(mode==="review"){const ws=shuffle(l.words).slice(0,12),ex=ws.map(w=>({t:pick(kinds(w,"review")),w})),o=shuffle(ex);o.splice(5,0,matchStep(shuffle(l.words).slice(0,4),l.words));return withIntros(o)}
+ if(mode==="review"){const ws=shuffle(l.words).slice(0,12),ex=ws.map(w=>({t:pick(kinds(w,"review")),w})),o=shuffle(ex);o.splice(5,0,matchStep(shuffle(l.words).slice(0,4),l.words));const out=withIntros(o);addSpeak(out,ws);return out}
  const ex=[];l.words.forEach(w=>shuffle(kinds(w,"lesson")).slice(0,2).forEach(t=>ex.push({t,w})));
  shuffle(prev).slice(0,3).forEach(w=>ex.push({t:pick(kinds(w,"prev")),w}));
- const order=shuffle(ex);order.splice(Math.min(4,order.length),0,matchStep(l.words,[...prev,...UNITS[l.ui].ws]));return withIntros(order)}
-function begin(o){L=Object.assign({sc0:score(),i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),maxCombo:0},o);L.total=L.steps.length;hideTip();prep();render();window.scrollTo(0,0)}
+ const order=shuffle(ex);order.splice(Math.min(4,order.length),0,matchStep(l.words,[...prev,...UNITS[l.ui].ws]));const out=withIntros(order);addSpeak(out,l.words);return out}
+function addSpeak(out,ws){if(!SPEAKOK())return;const m=ws.filter(multi),w=pick(m.length?m:ws);out.splice(Math.max(2,Math.round(out.length*.7)),0,{t:"speak",w})}
+function begin(o){L=Object.assign({sc0:score(),fresh:S.last!==today(),i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),maxCombo:0},o);L.total=L.steps.length;hideTip();prep();render();window.scrollTo(0,0)}
 function startLesson(id,mode){const l=LESSONS.find(x=>x.id===id);if(!l||!unlocked(l))return;mode=mode||(l.review?"review":"lesson");begin({l,mode,steps:makeSteps(l,mode),test:mode==="legend",hints:mode!=="legend"})}
 function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]&&!l.review).flatMap(l=>l.words));if(!pool.length)return;const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:pick(kinds(w,"jump")),w})}begin({l:{ui},mode:"jump",jump:ui,steps,test:true,hints:false})}
 function castSteps(){L.steps.forEach((s,i)=>{if(!s.ch){const pv=i>0?L.steps[i-1].ch:null;s.ch=pick(LCAST.filter(c=>c!==pv))}})}
@@ -315,9 +356,10 @@ function prep(){castSteps();const s=L.steps[L.i];Object.assign(L,{sel:null,check
  if(s.t==="build"||s.t==="lbuild")s.b=bank(s.w);
  if(s.t==="ebuild")s.b=ebank(s.w);
  if(s.t==="gap")s.g=gapOf(s.w);
+ if(s.t==="speak"){L.rec=null;L.recing=false;if(!S.mute)speak(s.w.is)}
  if(s.t==="match")L.m={L:shuffle(s.ws),R:shuffle(s.ws),a:null,b:null,done:new Set,bad:null};
- if(s.t==="intro"){S.cards[s.w.id]=st(s.w);S.cards[s.w.id].seen=1;save();if(!S.mute)speak(s.w.is)}
- if(s.nw&&s.w){S.cards[s.w.id]=st(s.w);S.cards[s.w.id].seen=1;save()}
+ if(s.t==="intro"){meet(s.w);save();if(!S.mute)speak(s.w.is)}
+ if(s.nw&&s.w){meet(s.w);save()}
  if((s.t==="mcIs"||s.t==="ebuild")&&!S.mute)speak(s.w.is);if(s.t==="listen"||s.t==="lbuild")speak(s.w.is);
  for(const n of L.steps.slice(L.i+1,L.i+3))if(n.w)preload(n.w.is,n.ch?LVOICE[n.ch]:undefined)}
 /* Tap an English word in a prompt to see which Icelandic word in the answer means it */
@@ -339,7 +381,7 @@ const MODEL={lesson:"",review:"Unit review",legend:"Legendary",jump:"Jump test"}
 function lessonView(){
  if(L.fail){const isJ=L.mode==="jump";app.innerHTML=`<div class="lesson"><div class="center">${AV}<h2>Not this time, Queen</h2><p>${isJ?`That was more than ${LIVES} mistakes, so ${esc(UNITS[L.jump].name)} stays locked for now.`:`Legendary allows ${LIVES} mistakes. So close!`} Try again whenever you like.</p><button class="pri" ${isJ?`data-j="${L.jump}"`:`data-lg="${L.l.id}"`}>Try again</button><button id="home">Back to the path</button></div></div>`;return}
  if(L.fin){const f=L.fin,tm=`${Math.floor(f.sec/60)}:${String(f.sec%60).padStart(2,"0")}`;
-  app.innerHTML=`<div class="lesson"><div class="center">${f.mode==="legend"?`<span class="bigic gold">${CROWNI}</span>`:AV}<h2>${f.mode==="jump"?"You jumped ahead!":f.mode==="legend"?"Legendary!":f.mode==="review"?"Unit review complete!":f.perfect?"Perfect lesson!":"Lesson complete!"}</h2><p>${f.mode==="jump"?`${esc(UNITS[L.jump].name)} is unlocked. Big brain energy, Queen. `:f.mode==="legend"?"That lesson is gold now. ":""}${f.goal?"You reached your daily goal. ":""}${pick(PROUD)}</p>
+  app.innerHTML=`<div class="lesson"><div class="center fin2">${f.mode==="legend"?`<span class="bigic gold">${CROWNI}</span>`:`<div class="cheer">${CHAR[f.ch]?CHAR[f.ch]():AV}${f.perfect&&f.mode!=="jump"?`<span class="stamp">Perfect!</span>`:""}</div>`}${f.streakUp?`<div class="stup">${FLAME}<b>${f.streakUp}</b><span>day streak!</span></div>`:""}<h2>${f.mode==="jump"?"You jumped ahead!":f.mode==="legend"?"Legendary!":f.mode==="review"?"Unit review complete!":f.perfect?"Perfect lesson!":"Lesson complete!"}</h2><p>${f.mode==="jump"?`${esc(UNITS[L.jump].name)} is unlocked. Big brain energy, Queen. `:f.mode==="legend"?"That lesson is gold now. ":""}${f.goal?"You reached your daily goal. ":""}${pick(PROUD)}</p>
   <div class="tiles"><div class="stat sx"><b>${f.boost?"2× XP":"Total XP"}</b><span>${BOLT}${f.xp}</span></div><div class="stat sg"><b>Gems</b><span>${GEM}${f.gems}</span></div><div class="stat sa"><b>${f.acc>=95?"Amazing":f.acc>=80?"Good":"Accuracy"}</b><span>${TARGET}${f.acc}%</span></div><div class="stat stt"><b>${f.sec<90?"Speedy":"Time"}</b><span>${CLOCK}${tm}</span></div></div>
   ${f.cb?`<p class="cbx">${FLAME} Combo bonus: +${f.cb} XP for ${f.maxCombo} in a row</p>`:""}</div><div class="foot"><div class="fin"><div></div><button class="go" id="home">Continue</button></div></div></div>`;return}
  const s=L.steps[L.i];let body="",ready=false;const tag=MODEL[L.mode]&&L.i===0?`<p class="jt">${MODEL[L.mode]}${L.test?`: ${LIVES} mistakes allowed${L.mode==="legend"?", no hints":""}`:""}</p>`:"";
@@ -348,12 +390,14 @@ function lessonView(){
  if(s.t==="intro"){body=`${nwt}<p class="kind">Learn this one</p>${P(`<b class="big" data-kara="${esc(s.w.is)}">${tapText(s.w.is)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<p class="note" style="text-align:start">Say it out loud a couple of times, then continue.</p>`}
  else if(s.o){const toIs=s.t==="mcEn";body=`${ktag}<p class="kind">${toIs?"Which one means this?":"What does this mean?"}</p>${P(`<b class="big"${toIs?"":` data-kara="${esc(s.w.is)}"`}>${toIs?enHints(s.w.en,s.w,L.hints):showIs(s,L.hints)}</b>`,toIs?"":s.w.is)}<div class="opts">${s.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===s.w?" right":""}${L.checked&&L.sel===i&&o!==s.w?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(toIs?o.is:o.en)}</button>`).join("")}</div>`;ready=L.sel!==null}
  else if(s.t==="type"||s.t==="listen"){body=ktag+(s.t==="listen"?`<p class="kind">Type what you hear</p><div class="lis">${spk()}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Write this in Icelandic</p>${P(`<b class="big">${enHints(s.w.en,s.w,L.hints)}</b>`)}`)+`<form id="tf"><textarea id="ti" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type in Icelandic" aria-label="Your answer"${L.checked?" disabled":""}>${esc(L.typed)}</textarea></form>${TOUCH()?"":`<div class="keys">${["á","é","í","ó","ú","ý","æ","ö","þ","ð"].map(k=>`<button data-k="${k}"${L.checked?" disabled":""}>${k}</button>`).join("")}</div>`}${s.t==="listen"?`${L.checked?"":`<button class="cantl" id="nolis">Can’t listen now</button>`}`:""}`;ready=!!L.typed.trim()}
+ else if(s.t==="speak"){body=`${ktag}<p class="kind">Say this out loud</p>${P(`<b class="big" data-kara="${esc(s.w.is)}">${tapText(s.w.is,L.hints)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<div class="spk"><button class="mic${L.recing?" on":""}" id="rec" aria-label="${L.recing?"Stop recording":"Record yourself"}">${L.recing?`<i class="sq"></i>`:MICI}</button><p>${L.recing?"Listening… tap to stop":L.rec?"Nice! Compare the two, or record again.":"Tap the microphone and say it"}</p>${L.rec?`<div class="cmp"><button class="chip" data-say="${esc(s.w.is)}">${SPK} Native</button><button class="chip" id="mine">${MICI} You</button></div>`:""}</div>`}
  else if(s.t==="gap"){const g=s.g,t=s.w.is.split(" "),fill=L.checked?g.word:L.sel!==null?g.o[L.sel]:"";
   body=`${ktag}<p class="kind">Select the missing word</p><div class="gapc"><p class="gaps">${t.map((x,i)=>i===g.i?`<span class="gapb${fill?" full":""}${L.checked?(L.res?" ok":" no"):""}">${esc(fill)||"&nbsp;"}</span>${esc(x.slice(x.replace(/[?!.,…]+$/,"").length))}`:L.checked?tapText(x):`<span class="wq">${esc(x)}</span>`).join(" ")}${L.checked?" "+sayBtn(s.w.is):""}</p><p class="gapen">${esc(s.w.en)}</p></div><div class="opts gapo">${g.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===g.word?" right":""}${L.checked&&L.sel===i&&o!==g.word?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(o)}</button>`).join("")}</div>`;ready=L.sel!==null}
  else if(s.t==="build"||s.t==="lbuild"||s.t==="ebuild"){body=`${ktag}${s.t==="ebuild"?`<p class="kind">What does this mean?</p>${P(`<b class="big" data-kara="${esc(s.w.is)}">${showIs(s,L.hints)}</b>`,s.w.is)}`:s.t==="lbuild"?`<p class="kind">Tap what you hear</p><div class="lis">${spk()}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Translate this sentence</p>${P(`<b class="big">${enHints(s.w.en,s.w,L.hints)}</b>`)}`}<div class="ansline">${L.built.map((bi,k)=>`<button class="tile${L.checked?(L.res?" right":" wrong"):""}" data-u="${k}"${L.checked?" disabled":""}>${esc(s.b[bi])}</button>`).join("")}</div><div class="bank">${s.b.map((t,bi)=>{const u=L.built.includes(bi);return`<button class="tile${u?" used":""}" data-b="${bi}"${u||L.checked?" disabled":""}>${esc(t)}</button>`}).join("")}</div>${s.t==="lbuild"?`${L.checked?"":`<button class="cantl" id="nolis">Can’t listen now</button>`}`:""}`;ready=L.built.length>0}
  else{const m=L.m,col=side=>(side==="L"?m.L:m.R).map((w,i)=>{const d=m.done.has(w),sl=(side==="L"?m.a:m.b)===w,bd=m.bad&&m.bad[side]===w;return`<button class="tile mt${d?" used":""}${sl?" sel":""}${bd?" wrong":""}" data-m="${side}${i}"${d?" disabled":""}>${esc(side==="L"?w.is:w.en)}</button>`}).join("");body=`${tag}<p class="kind">Tap the matching pairs</p><div class="match"><div>${col("L")}</div><div>${col("R")}</div></div>`}
  let foot;
  if(L.checked){const ok=L.res,toEn=s.t==="mcIs"||s.t==="ebuild",ans=s.w?(toEn?s.w.en:s.w.is):"";foot=`<div class="foot ${ok?"ok":"no"}"><div class="fin"><div class="fmsg"><span class="fic">${ok?CHECK:XMARK}</span><div><h3>${ok?pick(PRAISE):pick(OOPS)}${L.cmsg?` <span class="cpill">${FLAME}${L.cmsg}</span>`:""}</h3><p>${ok?(s.w?`${tapText(s.w.is)} = ${esc(s.w.en)}`:"All pairs matched."):(L.note||`Correct answer: <b>${toEn?esc(ans):tapText(ans)}</b>`)}</p></div></div>${s.w?`<button class="expl" id="expl">Explain my answer</button>`:""}<button class="${ok?"go":"bad"}" id="cont">Continue</button></div></div>`}
+ else if(s.t==="speak")foot=`<div class="foot"><div class="fin"><button class="skip" id="nospk">Can’t speak now</button><button class="go" id="cont"${L.rec?"":" disabled"}>Continue</button></div></div>`;
  else if(s.t==="intro")foot=`<div class="foot"><div class="fin"><div></div><button class="go" id="cont">Continue</button></div></div>`;
  else if(s.t==="match")foot=`<div class="foot"><div class="fin"><div></div><button class="go" disabled>Check</button></div></div>`;
  else foot=`<div class="foot"><div class="fin"><button class="skip" id="skip">Skip</button><button class="go" id="chk"${ready?"":" disabled"}>Check</button></div></div>`;
@@ -404,7 +448,7 @@ function check(){const s=L.steps[L.i];if(L.checked)return;let ok=false;
 const NOLIS={listen:"type",lbuild:"build"};
 function noListen(){if(L.checked)return;L.noListen=true;for(const k in AUD)AUD[k].pause();for(let k=L.i;k<L.steps.length;k++){const s=L.steps[k];if(NOLIS[s.t])s.t=NOLIS[s.t]}prep();toast("No more listening exercises this lesson");render()}
 function skip(){const s=L.steps[L.i];if(L.checked||!s.w)return;L.checked=true;L.res=false;L.ans=null;L.mistakes++;S.combo=0;grade(s.w,false);if(!L.test)L.steps.push({t:s.t,w:s.w});L.graded.add(s.w);save();beep(false);render()}
-function next(){L.expl=false;const s=L.steps[L.i];if(s.t==="intro")L.good++;L.i++;
+function next(){L.expl=false;const s=L.steps[L.i];if(s.t==="intro"||s.t==="speak")L.good++;if(REC&&REC.state==="recording")REC.stop();if(MINE)MINE.pause();L.i++;
  if(L.test&&L.mistakes>LIVES){L.fail=true;return render()}
  if(L.i>=L.steps.length)return finish();prep();render()}
 function finish(){const m=L.mode,perfect=!L.mistakes,before=dayXp(),h=new Date().getHours();
@@ -413,10 +457,11 @@ function finish(){const m=L.mode,perfect=!L.mistakes,before=dayXp(),h=new Date()
  if(m==="legend"&&!S.legend[L.l.id]){S.legend[L.l.id]=1;inc("legend")}
  if(m==="jump"){LESSONS.filter(l=>l.ui<L.jump).forEach(l=>{if(!S.done[l.id])S.done[l.id]=1;l.words.forEach(w=>{const c=S.cards[w.id]=st(w);c.seen=1})});inc("jumps")}
  {const l0=levelOf(L.sc0),l1=levelOf(score());if(l1!==l0&&l1.lo>l0.lo)pop({art:`<span class="bigic gold">${CROWNI}</span>`,title:`New level: ${l1.lvl}!`,body:`Your Íslenska Score is now ${score()}. You can ${l1.can.charAt(0).toLowerCase()+l1.can.slice(1)}`,sound:true})}
- inc("lessons");if(perfect)inc("perfect");if(h>=22)inc("night");if(h<8)inc("early");practised();save();
+ inc("lessons");if(perfect)inc("perfect");if(h>=22)inc("night");if(h<8)inc("early");const firstToday=L.fresh;practised();wst(0,o=>{o.lessons++;o.combo=Math.max(o.combo,L.maxCombo)});save();
  ev("xp",xp);ev("lesson");if(perfect)ev("perfect");checkAch();
  const tot=m==="jump"||m==="legend"?L.total:L.total+L.mistakes;
- L.fin={mode:m,xp,gems,cb,maxCombo:L.maxCombo,boost,perfect,acc:Math.round((tot-L.mistakes)/tot*100),sec:Math.round((Date.now()-L.t0)/1e3),goal:before<S.goal&&dayXp()>=S.goal};beep(true,true);render()}
+ L.fin={mode:m,xp,gems,cb,maxCombo:L.maxCombo,boost,perfect,acc:Math.round((tot-L.mistakes)/tot*100),sec:Math.round((Date.now()-L.t0)/1e3),goal:before<S.goal&&dayXp()>=S.goal,streakUp:firstToday?curStreak():0,ch:L.steps[L.steps.length-1].ch||"queen"};fanfare();render();setTimeout(confetti,150);loveCheck();
+ if(sv("lessons")===1&&!S.remind&&!S.remAsked){S.remAsked=1;save();pop({art:`<span class="bigic">⏰</span>`,title:"Want a daily reminder?",body:"Pick a time and Queen will nudge you every day. It adds an alarm to your calendar.",extra:remindHTML(),btns:[["ok","Maybe later"]]})}}
 function matchTap(side,i){const m=L.m,w=(side==="L"?m.L:m.R)[i];if(side==="L")m.a=w;else m.b=w;m.bad=null;
  if(side==="L"&&!S.mute)speak(w.is);
  if(m.a&&m.b){if(m.a===m.b){m.done.add(m.a);beep(true)}else{m.bad={L:m.a,R:m.b};beep(false)}m.a=m.b=null}
@@ -460,7 +505,7 @@ function storyView(){const s=SP.s,its=SP.items;
  ${q&&SP.solved.has(SP.n)?`<div class="foot ok"><div class="fin"><div><h3>${pick(PRAISE)}</h3></div><button class="go" id="rnext">Keep listening</button></div></div>`:""}</div>`}
 function answerSQ(idx,oi){const it=SP.items[idx];if(SP.solved.has(idx))return;if(oi===it.a){SP.solved.add(idx);beep(true);ev("combo",++S.combo);S.comboBest=Math.max(S.comboBest||0,S.combo)}else{SP.wrong.add(idx+":"+oi);beep(false);S.combo=0}save();render()}
 function finishStory(){const s=SP.s,ra=SP.kind==="ra",boost=boostOn(),xp=addXp(ra?15:s.adv?25:15),gems=ra?10:s.adv?10:5;S.gems+=gems;
- if(ra)S.radioDone[s.id]=1;else S.storyDone[s.id]=1;inc(ra?"radio":"stories");practised();save();ev("xp",xp);ev(ra?"radio":"story");checkAch();RA.pause();SP.playing=false;SP.fin={xp,gems,boost};beep(true,true);render()}
+ if(ra)S.radioDone[s.id]=1;else S.storyDone[s.id]=1;inc(ra?"radio":"stories");practised();wst(0,o=>{o.stories++});save();ev("xp",xp);ev(ra?"radio":"story");checkAch();RA.pause();SP.playing=false;SP.fin={xp,gems,boost};beep(true,true);render()}
 
 /* ---------- Quests, profile, shop, practice ---------- */
 function questsView(){const q=quests(),mk=mkey(),mc=S.mq[mk]||0,mi=new Date().getMonth(),hrs=Math.max(1,Math.ceil((new Date(new Date().setHours(24,0,0,0))-Date.now())/36e5)),got=S.mbadges.some(b=>b.m===mk);
@@ -475,9 +520,11 @@ function profile(){const sc=score(),lv=levelOf(sc),learned=WORDS.filter(seen).le
  <h2 class="ph">Statistics</h2><div class="pstats"><div><span class="ico fl">${FLAME}</span><div><b>${curStreak()}</b><small>Day streak</small></div></div><div><span class="ico">${BOLT}</span><div><b>${S.xp}</b><small>Total XP</small></div></div><div><span class="ico">${GEM}</span><div><b>${S.gems}</b><small>Gems</small></div></div><div><span class="ico">${CROWNI}</span><div><b>${Object.keys(S.legend).length}</b><small>Legendary</small></div></div></div>
  <div class="score"><div><small>Íslenska Score</small><b>${sc}</b><span>${esc(lv.lvl)}</span></div><div class="sbar"><i style="width:${Math.min(100,sc/160*100)}%"></i></div><p>You can ${esc(lv.can.charAt(0).toLowerCase()+lv.can.slice(1))} ${learned} of ${WORDS.length} words met so far.</p></div>
  <h2 class="ph">Levels</h2><div class="ladder">${SECS.map(s=>`<div class="${s===lv?"on":sc>s.hi?"got":""}"><b>${s.lo}–${s.hi}</b><div><strong>${esc(s.lvl)}</strong><small>${esc(s.can)}</small></div></div>`).join("")}</div>
+ <h2 class="ph">This week</h2><div class="wkc"><p class="xs">${wkLabel(wkey())}</p>${recapHTML(wkey())}<button class="pri" data-share="">Send to Queen</button></div>
+ <h2 class="ph">Letters from Queen</h2><div class="loves">${LOVE.map(x=>{const got=(S.love||{})[x.id];return got?`<button class="lv got" data-love="${x.id}">${ENV(false)}<b>${esc(x.title)}</b><small>Tap to read</small></button>`:`<div class="lv">${ENV(false)}<b>Sealed</b><small>${esc(x.hint)}</small></div>`}).join("")}</div>
  <h2 class="ph">Achievements</h2><div class="achs">${ACH.map(a=>{const lvl=S.ach[a.id]||0,v=a.v(),nxt=a.lv[lvl],max=lvl>=a.lv.length;return`<div class="ach${lvl?"":" off"}">${BADGE(a.c,a.ic,a.lv.length>1&&lvl?lvl:0,lvl>0)}<div><b>${a.name}</b><small>${max?"Maxed out":esc(a.d(nxt))}</small>${max?"":`<div class="qbar sm"><i style="width:${Math.min(100,v/nxt*100)}%"></i><span>${Math.min(v,nxt)} / ${nxt}</span></div>`}</div></div>`}).join("")}</div>
  <h2 class="ph">Monthly badges</h2>${S.mbadges.length?`<div class="mbs">${S.mbadges.map(b=>`<div class="mbg">${BADGE(MCOL[b.i],"scroll",0)}<b>${esc(b.name)}</b><small>${esc(b.m)}</small></div>`).join("")}</div>`:`<p class="note" style="text-align:start">None yet. Finish ${MQ_GOAL} daily quests in a month to earn one.</p>`}
- <h2 class="ph">Settings</h2><div class="sets"><div class="setr"><div><b>Sound effects</b><small>Chimes for right and wrong answers</small></div><button class="tgl${S.mute?"":" on"}" data-act="mute" role="switch" aria-checked="${!S.mute}" aria-label="Sound effects"><i></i></button></div><div class="setr"><div><b>Daily goal</b><small>XP to earn each day</small></div><div class="goals">${[[20,"Casual"],[50,"Regular"],[80,"Serious"],[120,"Intense"]].map(([g,n])=>`<button class="gl${S.goal===g?" on":""}" data-goal="${g}">${n}<small>${g} XP</small></button>`).join("")}</div></div></div>`}
+ <h2 class="ph">Settings</h2><div class="sets"><div class="setr remr"><div><b>Daily reminder</b><small>${S.remind?"Set for "+remLab(S.remind)+". Pick another time to add a new one.":"Pick a time and Queen will nudge you every day."}</small>${remindHTML()}</div></div><div class="setr"><div><b>Sound effects</b><small>Chimes for right and wrong answers</small></div><button class="tgl${S.mute?"":" on"}" data-act="mute" role="switch" aria-checked="${!S.mute}" aria-label="Sound effects"><i></i></button></div><div class="setr"><div><b>Daily goal</b><small>XP to earn each day</small></div><div class="goals">${[[20,"Casual"],[50,"Regular"],[80,"Serious"],[120,"Intense"]].map(([g,n])=>`<button class="gl${S.goal===g?" on":""}" data-goal="${g}">${n}<small>${g} XP</small></button>`).join("")}</div></div></div>`}
 
 const SHOP=[{id:"freeze",name:"Streak freeze",desc:"Protects your streak for one missed day. You can hold 2.",cost:200,art:FREEZE},{id:"boost",name:"XP boost",desc:"Double XP for 30 minutes.",cost:150,art:BOLT}];
 const WARD=[
@@ -559,7 +606,7 @@ function streakPanel(){const n=curStreak(),done=S.last===today(),d0=new Date(),m
 function toggleStreak(open){const o=open??spop.hidden;spop.hidden=!o;streakBtn.setAttribute("aria-expanded",o);if(o){calOff=0;streakPanel()}}
 streakBtn.addEventListener("click",e=>{e.stopPropagation();toggleStreak()});
 spop.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;if(b.id==="calP"){calOff--;streakPanel()}else if(b.id==="calN"){calOff++;streakPanel()}else if(b.id==="spClose")toggleStreak(false);else if(b.dataset.sbuy){toggleStreak(false);buy(b.dataset.sbuy);hud()}});
-document.addEventListener("click",e=>{if(!spop.hidden)toggleStreak(false);if(!e.target.closest(".tw"))hideTip()});
+document.addEventListener("click",e=>{const rm=e.target.closest("[data-rem]");if(rm){S.remind=rm.dataset.rem;save();setTimeout(()=>{if(!L&&!SP&&view()==="profile")render()},400)}if(!spop.hidden)toggleStreak(false);if(!e.target.closest(".tw"))hideTip()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!spop.hidden)toggleStreak(false);hideTip()}});
 
 /* ---------- Routing & events ---------- */
@@ -589,6 +636,11 @@ app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.
  if(d.goal){S.goal=+d.goal;save();return render()}
  if(b.id==="skip")return skip();
  if(b.id==="nolis")return noListen();
+ if(b.id==="rec")return recToggle();
+ if(b.id==="mine")return playMine();
+ if(b.id==="nospk")return noSpeak();
+ if(d.love)return openLove(d.love);
+ if(d.share!==undefined)return shareRecap(d.share||wkey());
  if(d.sec!==undefined){const k=+d.sec;openSec.has(k)?openSec.delete(k):openSec.add(k);return render()}
  if(d.say!==undefined){e.stopPropagation();const now=Date.now(),sl=d.say===lastSay&&now-lastAt<4000&&!lastSlow;lastSay=d.say;lastAt=now;lastSlow=sl;speak(d.say,sl,d.v);return}
  if(d.slow!==undefined){e.stopPropagation();lastSay=d.slow;lastAt=Date.now();lastSlow=true;speak(d.slow,true,d.v);return}
@@ -641,7 +693,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();
 settle();quests();lgSettle();
 if(FIRST3){checkAch(true);S.gems+=250;S.freezes=Math.max(S.freezes,1);save();
  pop({art:JESS(S.outfit),title:"Velkomin, Queen!",body:"The new Íslenska is here: gems, quests, stories, radio, Legendary lessons, achievements and your own avatar. Queen left you a gift: <b>250 gems and a streak freeze</b>.",btns:[["ok","Let's go!","pri"]],sound:false})}
-lostPop();render();
+lostPop();loveCheck();render();
 /* Christmas opening screen: shown once, the first time she opens this version. */
 if(!S.xmas26){const x=document.createElement("div");x.id="xmas";
  const flakes=Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:-${(i*0.73)%9}s;animation-duration:${7+(i*1.3)%6}s;font-size:${10+(i*7)%16}px">❄</i>`).join("");

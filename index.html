@@ -442,6 +442,39 @@ body.snowy #snow{display:block}
 .wcat{margin:18px 0 8px;font-size:17px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
 .wtop{display:flex;justify-content:center;margin:4px 0 2px}.wpv.big{width:150px;height:auto}
 .ward.zoom .wpv{overflow:hidden}.ward.zoom .wpv svg{transform:scale(1.7) translateY(-4%);transform-origin:50% 40%}
+
+/* Love letters */
+.env{width:100%;height:auto;display:block}
+.lovepop .mart .env{width:150px;margin:auto;animation:envin .7s ease}
+@keyframes envin{0%{transform:scale(.4) rotate(-12deg);opacity:0}60%{transform:scale(1.1) rotate(4deg)}100%{transform:none}}
+.letter{text-align:left;background:#fffaf2;color:#3b2a20;border-radius:14px;padding:16px 18px;margin:10px 0 4px;box-shadow:0 3px 0 #ecd9c6;font-weight:600;line-height:1.45;max-height:52vh;overflow:auto}
+.letter p{margin:0 0 10px;color:#3b2a20}.letter .lt-to{font-weight:900}.letter .lt-is{font-weight:900;font-size:19px;color:#c2255c;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0}.letter .lt-en{font-style:italic;color:#8a6d5a;margin-bottom:12px}.letter .lt-from{text-align:right;font-weight:900;margin:0}
+.letter .say{color:#c2255c}
+.loves{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.lv{display:grid;justify-items:center;text-align:center;gap:2px;border:2px solid var(--line);border-radius:16px;padding:10px;background:none;color:inherit;font:inherit;box-shadow:none;min-height:0;text-transform:none;letter-spacing:0}
+.lv .env{width:70px}.lv b{font-size:15px}.lv small{color:var(--soft);font-weight:700;font-size:13px}
+.lv:not(.got) .env{filter:grayscale(1);opacity:.45}.lv.got{border-color:#f08fb8;background:light-dark(#fff0f5,#2a1d26)}
+/* Reminder */
+.remt{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.remt .chip{text-decoration:none}.remt .chip.on{background:var(--skybg);border-color:light-dark(#84d8ff,#3f86b8)}
+.remr>div{flex:1}.mdl .remt{justify-content:center}
+/* Weekly recap */
+.recap{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}.recap>div{border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.recap b{display:block;font-size:24px;font-weight:900;color:var(--blue)}:root:not([data-theme=light]) .recap b{color:var(--sky)}.recap small{color:var(--soft);font-weight:700;font-size:12px}
+.wkc{border:2px solid var(--line);border-radius:18px;padding:12px 14px}.wkc .xs{margin:0}.wkc button{width:100%}
+/* Lesson-end celebration */
+.cheer{position:relative;width:150px;margin:0 auto;animation:cheer 1s ease-in-out 3}.cheer .puf{width:100%;height:auto}
+@keyframes cheer{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-14px) rotate(-5deg)}50%{transform:translateY(0)}75%{transform:translateY(-10px) rotate(5deg)}}
+.stamp{position:absolute;right:-40px;top:6px;transform:rotate(14deg);border:4px solid #e5323f;color:#e5323f;border-radius:10px;padding:2px 10px;font-weight:900;font-size:20px;text-transform:uppercase;letter-spacing:.04em;background:color-mix(in srgb,var(--bg) 85%,transparent);animation:stamp .5s cubic-bezier(.2,1.6,.4,1) .6s both}
+@keyframes stamp{from{transform:rotate(14deg) scale(3);opacity:0}to{transform:rotate(14deg) scale(1);opacity:1}}
+.stup{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 0;color:#ff9600;font-weight:900;animation:popin .6s ease .3s both}.stup .ic{width:40px;height:40px;animation:flame 1.2s ease-in-out infinite}.stup b{font-size:34px}.stup span{font-size:18px}
+@keyframes flame{50%{transform:scale(1.18)}}
+canvas.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200}
+/* Speaking */
+.spk{display:grid;justify-items:center;gap:10px;margin-top:18px;text-align:center}.spk p{margin:0;color:var(--soft);font-weight:700}
+.mic{width:96px;height:96px;border-radius:50%;background:var(--blue);color:#fff;border:0;box-shadow:0 5px 0 var(--blue2);display:grid;place-items:center;padding:0}.mic .ic{width:44px;height:44px}
+.mic.on{background:#e5323f;box-shadow:0 5px 0 #a3141f;animation:micp 1.1s ease-in-out infinite}.mic .sq{width:30px;height:30px;border-radius:6px;background:#fff}
+@keyframes micp{0%{box-shadow:0 5px 0 #a3141f,0 0 0 0 rgba(229,50,63,.5)}100%{box-shadow:0 5px 0 #a3141f,0 0 0 22px rgba(229,50,63,0)}}
+.cmp{display:flex;gap:8px}.cmp .chip{display:flex;gap:6px;align-items:center}.cmp .ic{width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){.cheer,.stup .ic,.mic.on,.lovepop .mart .env{animation:none}}
 </style>
 </head>
 <body>
