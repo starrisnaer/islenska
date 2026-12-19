@@ -52,7 +52,7 @@ const bare=s=>norm(s).replace(/þ/g,"th").replace(/ð/g,"d").replace(/æ/g,"ae")
 const sv=k=>S.stats[k]||0,inc=(k,n=1)=>{S.stats[k]=sv(k)+n};
 const dayXp=()=>S.xpDay===today()?S.dayXp:0;
 const boostOn=()=>Date.now()<S.boostUntil;
-function addXp(n){if(boostOn())n*=2;if(S.xpDay!==today()){S.xpDay=today();S.dayXp=0}S.dayXp+=n;S.xp+=n;return n}
+function addXp(n){if(boostOn())n*=2;if(S.xpDay!==today()){S.xpDay=today();S.dayXp=0}S.dayXp+=n;S.xp+=n;const w=wkey();S.xpw=S.xpw||{};S.xpw[w]=(S.xpw[w]||0)+n;return n}
 function practised(){const t=today();if(!S.days.includes(t))S.days.push(t);if(S.last===t)return;S.streak=S.last===yday()?S.streak+1:1;S.last=t;S.best=Math.max(S.best||0,S.streak)}
 const curStreak=()=>S.last===today()||S.last===yday()?S.streak:0;
 function grade(w,good){const c=S.cards[w.id]=st(w);c.box=good?Math.min(c.box+1,INT.length-1):0;c.due=Date.now()+INT[c.box]*DAY-36e5;c.seen=1;practised();save()}
@@ -202,7 +202,7 @@ function learn(){
   const uc=UNITCAST[u.name],q=uc?[CAST[uc[0]].line,uc[1]]:SILLY[(ui*7)%SILLY.length],pc=uc?uc[0]:PATHCAST[ui%PATHCAST.length];
   return`<section class="unit" data-ui="${ui}" data-lab="Section ${si+1}, Unit ${k+1}${gold?" · Legendary":""}" style="--uc:${gold?"#f7b500":c1};--ud:${gold?"#cc8e00":c2}">${k?`<div class="udiv"><span>${esc(u.name)}</span></div>`:""}<div class="path">${out.join("")}${u.lessons.some(l=>l.id===popNode)?"":`<div class="pchar ${dir>0?"r":"l"}"><div class="pbub">${tapText(q[0])}<small>${esc(q[1])}</small></div>${CHAR[pc]()}</div>`}</div></section>`};
  const nx=SECS[si+1],nxLk=nx&&!unlocked(UNITS[nx.units[0]].lessons[0]);
- app.innerHTML=`<div class="uh" id="ubar"><div><a class="uback" href="#sections">‹ <span id="ublab"></span></a><h2 id="ubname"></h2></div><button class="guide" id="ubg" data-guide="${sec.units[0]}">${BOOK}<span>Guidebook</span></button></div>`+sec.units.map(unitHTML).join("")+(nx?`<section class="nextsec"><small>Up next · Section ${si+2} · ${esc(nx.lvl)}</small><h2>${esc(nx.n)}</h2><p>${esc(nx.can)}</p>${nxLk?`<button class="pri sj" data-j="${nx.units[0]}">Jump to section ${si+2}</button>`:`<button class="pri" data-vs="${si+1}">Go to section ${si+2}</button>`}<a class="chip" href="#sections">See all sections</a></section>`:`<p class="note">You've reached the top of the course. Konungleg frammistaða!</p>`);
+ app.innerHTML=`<div class="uh" id="ubar">${WINTER()?`<svg class="cap" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18C0 6 6 0 18 0h364c12 0 18 6 18 18 0 6-6 10-12 8-10-3-16 4-24 2-12-3-14-12-30-10-18 2-22 10-40 8-20-2-26-6-48-5-22 1-30 9-52 8-26-1-36-8-60-7-22 1-30 7-52 6-18-1-22-9-40-8-12 1-14 9-26 8C6 27 0 24 0 18z" fill="#dff4ff"/></svg>`:""}<div><a class="uback" href="#sections">‹ <span id="ublab"></span></a><h2 id="ubname"></h2></div><button class="guide" id="ubg" data-guide="${sec.units[0]}">${BOOK}<span>Guidebook</span></button></div>`+sec.units.map(unitHTML).join("")+(nx?`<section class="nextsec"><small>Up next · Section ${si+2} · ${esc(nx.lvl)}</small><h2>${esc(nx.n)}</h2><p>${esc(nx.can)}</p>${nxLk?`<button class="pri sj" data-j="${nx.units[0]}">Jump to section ${si+2}</button>`:`<button class="pri" data-vs="${si+1}">Go to section ${si+2}</button>`}<a class="chip" href="#sections">See all sections</a></section>`:`<p class="note">You've reached the top of the course. Konungleg frammistaða!</p>`);
  ubarK=null;ubarSync();requestAnimationFrame(ubarSync);
 }
 /* One sticky banner for the whole section: it shows whichever unit is under it and swaps the moment the next unit's divider scrolls up to it. */
@@ -213,13 +213,60 @@ function ubarSync(){const bar=document.getElementById("ubar");if(!bar)return;con
  const u=UNITS[+cur.dataset.ui];bar.dataset.ui=cur.dataset.ui;bar.style.setProperty("--uc",cur.style.getPropertyValue("--uc"));bar.style.setProperty("--ud",cur.style.getPropertyValue("--ud"));
  document.getElementById("ublab").textContent=cur.dataset.lab;document.getElementById("ubname").textContent=u.name;const g=document.getElementById("ubg");g.dataset.guide=cur.dataset.ui;g.setAttribute("aria-label","Guidebook for "+u.name)}
 addEventListener("scroll",ubarSync,{passive:true});addEventListener("resize",ubarSync);
+/* ---------- Leagues: a weekly board of 20 (Jess and made-up players). Top 7 move up, bottom 5 move down. ---------- */
+const LEAGUES=[["Mosi","Moss","#58b947","#3d8f2f"],["Hraun","Lava","#e0663a","#b0461f"],["Hver","Hot Spring","#25b5c9","#16879a"],["Jökull","Glacier","#6fb8ee","#3d8cc8"],["Eldfjall","Volcano","#d6303e","#a11a26"],["Norðurljós","Northern Lights","#2fcf95","#1c9a6c"],["Gull","Gold","#f2b200","#c28a00"],["Kóróna","Crown","#b26cf0","#8343c4"]];
+const UP=7,DOWN=5,BOARD=20;
+function wkey(d){d=d?new Date(d):new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return dstr(d)}
+const wkEnd=k=>{const d=pd(k);d.setDate(d.getDate()+7);return d};
+const NAMES=["Guðrún","Siggi","Anna K.","Kári","Helga","Óli","Birna","Einar","Hildur","Ragnar","Sólveig","Tómas","Inga","Bjarki","Þóra","Magnús","Elín","Hrafn","Katla","Arnar","Freyja","Stefán","Lilja","Davíð","Emma","Lukas","Sofia","Mateo","Yuki","Priya","Chloé","Noah","Olivia","Liam","Mia","Aisha","Jonas","Marta","Leo","Ida","Ben","Hannah","Sam","Nora","Felix","Zoe","lundi_lover","VikingaVala","kaffi4ever","hraun.hopper","Snjókarl","skyrfan","glacier.gal","pylsa_pro","Reykjavíkurmær","norðurljós22","sauðkind","Lopi","ice_ice_baby","fjallageit"];
+const CAMEO=[["sigga","Sigga"],["bjossi","Bjössi"],["krummi","Krummi"],["gunna","Gunna"],["alfrun","Álfrún"]];
+const ACOL=["#1a73d9","#e5323f","#14a38b","#8a5cf5","#f29b11","#ce46a6","#58b947","#25b5c9"];
+function lgBoard(k,lg){const r=rng("lg|"+k+"|"+lg),base=[110,170,240,330,430,540,680,840][lg],names=shuffleR(NAMES,r),out=[];
+ const cam=CAMEO[Math.floor(r()*CAMEO.length)];
+ for(let i=0;i<BOARD-2;i++){const f=r()<.12?0:Math.pow(r(),1.6)*2.4+.1;const days=[];for(let d=0;d<7;d++)days.push(r()<.25?0:r());const sum=days.reduce((a,b)=>a+b,0)||1;
+  out.push({n:i===0?cam[1]:names[i],cast:i===0?cam[0]:null,c:ACOL[Math.floor(r()*ACOL.length)],t:Math.round(base*f/5)*5,days:days.map(x=>x/sum)})}
+ return out}
+function shuffleR(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function botXp(b,k,at){const st=pd(k).getTime(),f=Math.max(0,Math.min(7,(at-st)/DAY));let x=0;for(let d=0;d<7;d++)x+=b.days[d]*Math.max(0,Math.min(1,f-d));return Math.round(b.t*x)}
+function standings(k,lg,at){const me=(S.xpw||{})[k]||0;
+ const rows=lgBoard(k,lg).map(b=>({n:b.n,c:b.c,cast:b.cast,xp:botXp(b,k,at)}));
+ const rq=rng("q|"+k);rows.push({n:"Queen",cast:"queen",xp:me?Math.max(0,Math.round(me*(.82+rq()*.12)/5)*5):0});
+ rows.push({n:"Jessica",me:true,cast:"jess",xp:me});
+ rows.sort((a,b)=>b.xp-a.xp||(a.me?-1:b.me?1:0));return rows}
+function lgSettle(){const cur=wkey();if(S.lgw===cur)return;const prev=S.lgw;S.lg=S.lg||0;S.lgw=cur;
+ if(!prev||!(S.xpw||{})[prev]){save();return}
+ const rows=standings(prev,S.lg,wkEnd(prev).getTime()-1),rank=rows.findIndex(x=>x.me)+1,old=S.lg;
+ if(rank<=UP&&S.lg<LEAGUES.length-1)S.lg++;else if(rank>BOARD-DOWN&&S.lg>0)S.lg--;
+ const prize=[100,60,40][rank-1]||0;S.gems+=prize;S.lgBest=Math.max(S.lgBest||0,S.lg);
+ for(const k in S.xpw)if(k<prev)delete S.xpw[k];save();
+ const L2=LEAGUES[S.lg],up=S.lg>old,down=S.lg<old;
+ pop({art:lgBadge(S.lg,96),title:up?`Promoted to the ${L2[1]} League!`:down?`Back to the ${L2[1]} League`:`You stayed in the ${L2[1]} League`,
+  body:`You finished <b>#${rank}</b> last week with ${rows[rank-1].xp} XP.${prize?` That's a podium finish: <b>+${prize} gems</b>!`:""}${down?" A fresh week starts now. Þetta reddast!":up?" Konungleg frammistaða!":""}`,btns:[["ok","Continue","pri"]]})}
+function lgBadge(i,sz){const[,,c,d]=LEAGUES[i],lk=i>(S.lg||0)&&i>(S.lgBest||0);
+ return`<svg class="lgb${lk?" lk":""}" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 9v14c0 11-8 18-18 22C14 41 6 34 6 23V9z" fill="${lk?"#4a5560":d}"/><path d="M24 7 38 12v11c0 9-6 15-14 18-8-3-14-9-14-18V12z" fill="${lk?"#5d6a75":c}"/><path d="M24 7 38 12v5C30 15 18 15 10 17v-5z" fill="#fff" opacity=".25"/>${lk?`<path d="M19 22h10v8H19zM21 22v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#2c343c" stroke-width="2.4"/>`:`<path d="m24 15 2.6 5.4 5.9.8-4.3 4.1 1 5.9L24 28.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#fff" opacity=".9"/>`}</svg>`}
+function leftTxt(){const ms=wkEnd(wkey())-Date.now(),h=Math.ceil(ms/36e5);return h>=48?Math.floor(h/24)+" days":h>=24?"1 day "+(h-24)+" h":h+" hours"}
+function leagues(){lgSettle();const lg=S.lg||0,k=wkey(),rows=standings(k,lg,Date.now()),[is,en,c]=LEAGUES[lg],me=rows.findIndex(x=>x.me)+1,top=lg===LEAGUES.length-1;
+ const av=r=>r.cast?`<span class="lav cast">${CHAR[r.cast]()}</span>`:`<span class="lav" style="background:${r.c}">${esc(r.n.replace(/[^\p{L}]/gu,"")[0]||"?").toUpperCase()}</span>`;
+ const list=rows.map((r,i)=>{const n=i+1,zone=n<=UP&&!top?"up":n>BOARD-DOWN&&lg>0?"down":"";
+  return`${n===UP+1&&!top?`<div class="lzone up">${UPI} Promotion zone</div>`:""}${n===BOARD-DOWN+1&&lg>0?`<div class="lzone down">${DNI} Demotion zone</div>`:""}<div class="lrow${r.me?" me":""} ${zone}"><b class="lrk${n<=3?" p"+n:""}">${n<=3?MEDAL(n):n}</b>${av(r)}<span class="lnm">${esc(r.n)}${r.me?" <small>(you)</small>":""}</span><span class="lxp">${r.xp} XP</span></div>`}).join("");
+ app.innerHTML=`<div class="lgv"><div class="lgrow">${LEAGUES.map((_,i)=>`<span class="${i===lg?"on":""}">${lgBadge(i,i===lg?58:34)}</span>`).join("")}</div>
+ <h1>${esc(en)} League</h1><p class="lgsub">${esc(is)}-deild · ${top?"Finish in the top 3 for gems":`Top ${UP} move up to ${esc(LEAGUES[lg+1][1])}`}</p><p class="lgleft">${CLOCKI} ${leftTxt()} left · you're <b>#${me}</b></p>
+ ${(S.xpw||{})[k]?"":`<p class="lgnote">Finish a lesson to start climbing this week's board.</p>`}
+ <div class="lboard">${list}</div><p class="note">A new league week starts every Monday. Top 3 win 100, 60 and 40 gems.</p></div>`}
+const UPI=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4 4 13h5v7h6v-7h5z" fill="currentColor"/></svg>`,DNI=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20 4 11h5V4h6v7h5z" fill="currentColor"/></svg>`,CLOCKI=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const MEDAL=n=>`<svg viewBox="0 0 24 24" width="30" height="30" aria-label="#${n}"><path d="M7 2h4l2 6H9zM13 2h4l-2 6h-4z" fill="${["#1a73d9","#e5323f","#14a38b"][n-1]}"/><circle cx="12" cy="15" r="7" fill="${["#f7b500","#b8c4cf","#cd7f32"][n-1]}"/><text x="12" y="19" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">${n}</text></svg>`;
+/* Winter snow on the path (December to February). */
+const WINTER=()=>[11,0,1].includes(new Date().getMonth());
+function snowLayer(){let el=document.getElementById("snow");if(!el){el=document.createElement("div");el.id="snow";el.setAttribute("aria-hidden","true");el.innerHTML=Array.from({length:28},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:-${(i*1.7)%14}s;animation-duration:${11+(i*2.3)%9}s;--s:${.5+((i*7)%10)/14};--dx:${((i*13)%40)-20}px">${i%3?"●":"❄"}</i>`).join("");document.body.appendChild(el)}
+ const on=WINTER()&&!L&&!SP&&["learn","sections"].includes(view());document.body.classList.toggle("snowy",on)}
 function sections(){const sc=score(),lv=levelOf(sc),cs=curSec();
  app.innerHTML=`<div class="sec"><div class="sechead"><a class="chip" href="#learn">‹ Back</a><div class="scorebox"><small>Íslenska Score</small><b>${sc}</b><span>${esc(lv.lvl)}</span></div></div>${SECS.map((s,si)=>{const ud=s.units.filter(ui=>UNITS[ui].lessons.every(l=>S.done[l.id])).length,all=ud===s.units.length,lk=!unlocked(UNITS[s.units[0]].lessons[0]),st=all?"Complete":si===cs?"You are here":lk?"":"In progress";
   const btn=si===cs?`<button class="pri" data-vs="${si}">Continue</button>`:all?`<button data-vs="${si}">Review</button>`:lk?`<button class="pri sj" data-j="${s.units[0]}">Jump to section ${si+1}</button><button data-vs="${si}">See details</button>`:`<button class="pri" data-vs="${si}">Continue</button>`;
   return`<div class="scd${si===cs?" here":""}${all?" done":""}${lk?" lk":""}"><div class="scl"><small>Section ${si+1} · ${esc(s.lvl)} · Score ${s.lo}–${s.hi}${st?" · "+st:""}</small><h2>${esc(s.n)}</h2><p class="sen">${esc(s.en)}</p><div class="qbar"><i style="width:${secFrac(s)*100}%"></i><span>${ud} / ${s.units.length} units</span></div><div class="scb">${btn}</div></div><div class="scr"><div class="pbub">${esc(s.can)}</div>${CHAR[PATHCAST[si%PATHCAST.length]]()}</div></div>`}).join("")}</div>`}
 function guide(ui){const u=UNITS[ui];pop({title:esc(u.name),body:`${u.ws.length} words and phrases. Tap the speaker to hear them.`,extra:`<div class="glist">${u.ws.map(w=>`<div class="grow"><button class="say" data-say="${esc(w.is)}" aria-label="Hear it">${SPK}</button><div><b>${esc(w.is)}</b><small>${esc(w.en)}</small></div></div>`).join("")}</div>`,btns:[["ok","Got it","pri"]]},true)}
 function side(){const el=document.getElementById("side");if(!el)return;const sc=score(),lv=levelOf(sc),dx=dayXp(),q=quests(),k=(new Date().getDate()*3)%SILLY.length;
- el.innerHTML=`<a class="sbox scorec" href="#sections"><small>Íslenska Score</small><div><b>${sc}</b><span>${esc(lv.lvl)}</span></div><i class="sbar"><i style="width:${sc/160*100}%"></i></i></a>
+ const lgk=wkey(),lgr=standings(lgk,S.lg||0,Date.now()),lgme=lgr.findIndex(x=>x.me)+1;
+ el.innerHTML=`<a class="sbox lgside" href="#leagues">${lgBadge(S.lg||0,48)}<div><small>${esc(LEAGUES[S.lg||0][1])} League</small><b>#${lgme}</b><span>${(S.xpw||{})[lgk]||0} XP this week · ${leftTxt()} left</span></div></a><a class="sbox scorec" href="#sections"><small>Íslenska Score</small><div><b>${sc}</b><span>${esc(lv.lvl)}</span></div><i class="sbar"><i style="width:${sc/160*100}%"></i></i></a>
  <div class="sbox"><div class="sbh"><h3>Daily goal</h3><a href="#profile">Edit</a></div><div class="goalrow">${BOLT}<div class="qbar"><i style="width:${Math.min(100,dx/S.goal*100)}%"></i><span>${dx} / ${S.goal} XP</span></div></div></div>
  <div class="sbox"><div class="sbh"><h3>Daily quests</h3><a href="#quests">View all</a></div>${q.list.map(it=>{const d=QDEF(it.id);return`<div class="sq2"><span>${it.done?CHECK:BOLT}</span><div><b>${esc(d.t(it.n))}</b><div class="qbar sm"><i style="width:${it.p/it.n*100}%"></i><span>${it.p} / ${it.n}</span></div></div></div>`}).join("")}</div>
  <div class="sbox quipc">${AV}<div class="pbub">${tapText(SILLY[k][0])}<small>${esc(SILLY[k][1])}</small></div></div>`}
@@ -499,10 +546,10 @@ document.addEventListener("click",e=>{if(!spop.hidden)toggleStreak(false);if(!e.
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!spop.hidden)toggleStreak(false);hideTip()}});
 
 /* ---------- Routing & events ---------- */
-const VIEWS={learn,sections,stories,practice,match:matchView,review:matchView,sounds,words,quests:questsView,profile,shop};
+const VIEWS={learn,leagues,sections,stories,practice,match:matchView,review:matchView,sounds,words,quests:questsView,profile,shop};
 const TAB={sections:"learn",match:"practice",review:"practice",sounds:"practice",words:"practice",shop:"profile"};
 const view=()=>VIEWS[location.hash.slice(1)]?location.hash.slice(1):"learn";
-function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a.ni").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));VIEWS[v]();side();showPop()}
+function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L||SP)document.body.classList.remove("snowy");if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a.ni").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));VIEWS[v]();side();snowLayer();showPop()}
 function home(){L=null;SP=null;RA.pause();MG=null;if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
 function leaveStory(){SP=null;RA.pause();clearTimeout(raT);if(location.hash!=="#stories")location.hash="stories";else render();window.scrollTo(0,0)}
 app.addEventListener("input",e=>{if(e.target.id==="ti"){L.typed=e.target.value;const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}});
@@ -571,10 +618,10 @@ document.addEventListener("keydown",e=>{if(!modal.hidden)return;
  const k=+e.key;if(k>=1&&k<=5)mgTap("R",k-1);else mgTap("L",(k+4)%10)});
 window.addEventListener("hashchange",()=>{L=null;SP=null;MG=null;popNode=null;RA.pause();render();window.scrollTo(0,0)});
 setInterval(()=>{if(!L&&!SP)hud()},30e3);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();lostPop();if(!L&&!SP)render()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();lgSettle();lostPop();if(!L&&!SP)render()}});
 
 /* ---------- Start ---------- */
-settle();quests();
+settle();quests();lgSettle();
 if(FIRST3){checkAch(true);S.gems+=250;S.freezes=Math.max(S.freezes,1);save();
  pop({art:JESS(S.outfit),title:"Velkomin, Queen!",body:"The new Íslenska is here: gems, quests, stories, radio, Legendary lessons, achievements and your own avatar. Queen left you a gift: <b>250 gems and a streak freeze</b>.",btns:[["ok","Let's go!","pri"]],sound:false})}
 lostPop();render();

@@ -406,6 +406,38 @@ select{font:inherit;font-size:16px;font-weight:700;min-height:48px;padding:8px 1
 #xgo{font-size:20px;padding:16px 34px;background:#e5323f;box-shadow:0 5px 0 #a3141f;border:0}
 .xs2{display:block;margin-top:8px;opacity:.7;font-weight:700}
 @media(prefers-reduced-motion:reduce){.xc,.xh,.xsnow i{animation:none}}
+
+/* Leagues */
+.lgv{padding:14px 0 30px;text-align:center}
+.lgrow{display:flex;justify-content:center;align-items:center;gap:2px;overflow-x:auto;padding:6px 0 4px;scrollbar-width:none}
+.lgrow span{flex:none;display:grid;place-items:center}.lgrow span.on svg{filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.lgrow .lgb.lk{opacity:.8}
+.lgv h1{font-size:28px;margin:8px 0 2px}
+.lgsub{color:var(--soft);font-weight:700;margin:0}
+.lgleft{display:flex;gap:6px;justify-content:center;align-items:center;color:var(--gold);font-weight:800;margin:8px 0 14px}.lgleft b{color:var(--ink)}
+.lgnote{background:var(--skybg);border-radius:14px;padding:10px 14px;font-weight:700;margin:0 0 12px}
+.lboard{text-align:left;border-top:2px solid var(--line)}
+.lrow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;min-height:60px}
+.lrow.me{background:var(--skybg);box-shadow:inset 0 0 0 2px light-dark(#84d8ff,#3f86b8)}
+.lrk{width:32px;text-align:center;font-weight:900;font-size:17px;flex:none}
+.lrow.up .lrk{color:var(--green)}.lrow.down .lrk{color:var(--red,#e5323f)}
+.lav{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;overflow:hidden}
+.lav.cast{background:light-dark(#e8f4fb,#22313c)}.lav.cast svg{width:150%;height:auto;margin-top:22%}
+.lnm{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lnm small{color:var(--soft);font-weight:700}
+.lxp{color:var(--soft);font-weight:800;white-space:nowrap}
+.lzone{display:flex;gap:6px;justify-content:center;align-items:center;font-weight:900;text-transform:uppercase;letter-spacing:.05em;font-size:14px;padding:10px 0;margin:4px 0;border-top:2px dashed currentColor;border-bottom:2px dashed currentColor}
+.lzone.up{color:var(--green)}.lzone.down{color:#e5323f}
+.lgside{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit}.lgside small{display:block;font-weight:800;color:var(--soft);text-transform:uppercase;font-size:13px;letter-spacing:.05em}.lgside b{font-size:28px;font-weight:900;line-height:1.1}.lgside span{display:block;color:var(--soft);font-size:14px;font-weight:700}
+nav a{flex:none}
+@media(max-width:400px){nav a{width:52px}}
+/* Winter snow */
+#snow{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;display:none}
+body.snowy #snow{display:block}
+#snow i{position:absolute;top:-20px;font-style:normal;color:#dff4ff;opacity:.75;font-size:calc(14px * var(--s));animation:sfall linear infinite}
+@keyframes sfall{to{transform:translate(var(--dx),105vh) rotate(240deg)}}
+@media(prefers-reduced-motion:reduce){#snow{display:none!important}}
+#ubar .cap{position:absolute;left:-2px;right:-2px;top:-9px;width:calc(100% + 4px);height:24px;pointer-events:none}
+#ubar{position:sticky}
 </style>
 </head>
 <body>
@@ -423,6 +455,7 @@ select{font:inherit;font-size:16px;font-weight:700;min-height:48px;padding:8px 1
 <a class="ni" href="#learn" aria-label="Learn"><svg class="ni-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" fill="#f7b500"/><rect x="10" y="14" width="4" height="7" rx="1" fill="#b8202c"/><path d="M1.8 11.6 12 3l10.2 8.6-1.7 1.9L12 6.3 3.5 13.5z" fill="#e5323f"/></svg><span>Learn</span></a>
 <a class="ni" href="#stories" aria-label="Stories"><svg class="ni-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.5C5 4 8.5 4 12 6v14c-3.5-2-7-2-10-.5z" fill="#8a5cf5"/><path d="M22 5.5C19 4 15.5 4 12 6v14c3.5-2 7-2 10-.5z" fill="#b39bff"/></svg><span>Stories</span></a>
 <a class="ni" href="#practice" aria-label="Practice"><svg class="ni-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="9" width="4" height="6" rx="1" fill="#1a73d9"/><rect x="4" y="6" width="4.5" height="12" rx="1.5" fill="#1a73d9"/><rect x="8" y="10.8" width="8" height="2.4" fill="#9aa7b0"/><rect x="15.5" y="6" width="4.5" height="12" rx="1.5" fill="#1a73d9"/><rect x="19" y="9" width="4" height="6" rx="1" fill="#1a73d9"/></svg><span>Practice</span></a>
+<a class="ni" href="#leagues" aria-label="Leagues"><svg class="ni-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 21 4.5v6.5c0 5.6-4 9.4-9 11.5-5-2.1-9-5.9-9-11.5V4.5z" fill="#c28a00"/><path d="M12 3.6 19 6v5c0 4.5-3 7.6-7 9.4-4-1.8-7-4.9-7-9.4V6z" fill="#f7b500"/><path d="m12 7.5 1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#fff"/></svg><span>Leagues</span></a>
 <a class="ni" href="#quests" aria-label="Quests"><svg class="ni-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="10" width="19" height="10.5" rx="2" fill="#c47a06"/><path d="M2.5 11a5.5 5.5 0 0 1 5.5-5.5h8a5.5 5.5 0 0 1 5.5 5.5v1h-19z" fill="#f29b11"/><rect x="10" y="10.5" width="4" height="5" rx="1" fill="#ffd84a"/></svg><span>Quests</span></a>
 <a class="ni" href="#profile" aria-label="Profile"><svg class="ni-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 22c.8-4.6 4.2-7.3 8.5-7.3s7.7 2.7 8.5 7.3z" fill="#e5323f"/><circle cx="12" cy="9" r="4.6" fill="#f2c9a5"/><path d="M7.2 9.3C6.4 4.8 9 4 12 4s5.6.8 4.8 5.3c-.8-2.4-3-3-4.8-3s-4 .6-4.8 3z" fill="#7a4a24"/><path d="M8.8 3.6 9.6 1l2.4 1.6L14.4 1l.8 2.6z" fill="#f7b500"/></svg><span>Profile</span></a>
 </div></nav>
