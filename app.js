@@ -578,5 +578,13 @@ settle();quests();
 if(FIRST3){checkAch(true);S.gems+=250;S.freezes=Math.max(S.freezes,1);save();
  pop({art:JESS(S.outfit),title:"Velkomin, Queen!",body:"The new Íslenska is here: gems, quests, stories, radio, Legendary lessons, achievements and your own avatar. Queen left you a gift: <b>250 gems and a streak freeze</b>.",btns:[["ok","Let's go!","pri"]],sound:false})}
 lostPop();render();
+/* Christmas opening screen: shown once, the first time she opens this version. */
+if(!S.xmas26){const x=document.createElement("div");x.id="xmas";
+ const flakes=Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:-${(i*0.73)%9}s;animation-duration:${7+(i*1.3)%6}s;font-size:${10+(i*7)%16}px">❄</i>`).join("");
+ x.innerHTML=`<div class="xsnow">${flakes}</div><div class="xin"><p class="xtop">Frá Queen, með ást</p><h1>Gleðileg jól,<br>Jessica!</h1><p class="xen">Merry Christmas! This is your very own Icelandic app.</p>
+ <div class="xpair"><div class="xc a">${CHAR.queen()}</div><span class="xh">❤</span><div class="xc b">${CHAR.jess()}</div></div>
+ <button class="pri" id="xgo">Opna gjöfina</button><small class="xs2">Open your present</small></div>`;
+ document.body.appendChild(x);
+ document.getElementById("xgo").onclick=()=>{S.xmas26=1;save();try{speak("Gleðileg jól, Jessica!",false,"queen")}catch(e){}x.classList.add("out");setTimeout(()=>x.remove(),1300)}}
 try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
