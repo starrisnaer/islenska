@@ -294,7 +294,7 @@ async function recToggle(){if(REC&&REC.state==="recording"){REC.stop();return}
   r.start();L.recing=true;r._t=setTimeout(()=>{if(r.state==="recording")r.stop()},7000);render()}
  catch(e){toast("The microphone isn't available. Tap “Can’t speak now” to skip.");L.recing=false;render()}}
 function playMine(){if(!L||!L.rec)return;try{MINE=MINE||new Audio();MINE.src=L.rec;MINE.play().catch(()=>{})}catch(e){}}
-function noSpeak(){if(REC&&REC.state==="recording")REC.stop();S.noSpeakUntil=Date.now()+36e5;save();for(let k=L.i;k<L.steps.length;k++){const s=L.steps[k];if(s.t==="speak")s.t=multi(s.w)?"build":"type"}prep();toast("No speaking for the next hour");render()}
+function noSpeak(){if(REC&&REC.state==="recording")REC.stop();S.noSpeakUntil=Date.now()+36e5;save();for(let k=L.i;k<L.steps.length;k++){const s=L.steps[k];if(s.t==="speak")s.t=multi(s.w)?"build":(L.l&&easyU(L.l.ui)?"mcEn":"type")}prep();toast("No speaking for the next hour");render()}
 /* Winter snow on the path (December to February). */
 const WINTER=()=>[11,0,1].includes(new Date().getMonth());
 function snowLayer(){let el=document.getElementById("snow");if(!el){el=document.createElement("div");el.id="snow";el.setAttribute("aria-hidden","true");el.innerHTML=Array.from({length:28},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:-${(i*1.7)%14}s;animation-duration:${11+(i*2.3)%9}s;--s:${.5+((i*7)%10)/14};--dx:${((i*13)%40)-20}px">${i%3?"●":"❄"}</i>`).join("");document.body.appendChild(el)}
@@ -335,11 +335,16 @@ const multi=w=>w.is.includes(" "),long=w=>w.is.split(" ").length>=6;
 /* Which exercises suit a word: single words get typing, short phrases get typing and building, long sentences get tile building (by reading or by ear). */
 const KINDS={lesson:{one:["type","listen","listen","mcEn","mcIs"],multi:["build","ebuild","type","gap","listen","mcIs"],long:["build","ebuild","lbuild","gap","mcIs","mcEn"]},legend:{one:["type","listen","type"],multi:["build","type","listen"],long:["build","lbuild","lbuild"]},review:{one:["type","listen","mcEn","mcIs"],multi:["build","ebuild","type","gap","listen","mcIs"],long:["build","ebuild","lbuild","gap","mcIs","mcEn"]},prev:{one:["type"],multi:["build","type"],long:["build"]},lprev:{one:["listen"],multi:["type"],long:["lbuild"]},jump:{one:["type","listen","mcEn"],multi:["build","type","listen"],long:["build","lbuild","mcEn"]}};
 const kinds=(w,m)=>KINDS[m][long(w)?"long":multi(w)?"multi":"one"];
+/* Sections 1 and 2: no typing in Icelandic yet. Typing turns into tapping: choose the right word, or build from tiles. */
+const EASYU=20,easyU=ui=>ui<EASYU;
+const EASYT={type:w=>multi(w)?"build":"mcEn",listen:w=>multi(w)?"lbuild":"lmc"};
+const easyOf=(steps,on)=>{if(on)for(const s of steps)if(s.w&&EASYT[s.t])s.t=EASYT[s.t](s.w);return steps};
 /* A word she hasn't met yet first turns up in an easy "What does this mean?" exercise, its new part in purple: tap it to see what it means. */
 const NWK=w=>multi(w)?pick(["ebuild","ebuild","mcIs"]):"mcIs";
 function withIntros(order){const out=[],met=new Set;for(const s of order){for(const w of s.ws||[s.w])if(!seen(w)&&!met.has(w)){met.add(w);out.push({t:NWK(w),w,nw:1})}out.push(s)}return out}
 function matchStep(ws,pool){const mw=[...ws].slice(0,4);for(const w of[...shuffle(pool),...shuffle(WORDS)])if(mw.length<4&&!mw.includes(w))mw.push(w);return{t:"match",ws:mw}}
-function makeSteps(l,mode){
+function makeSteps(l,mode){return easyOf(makeSteps0(l,mode),easyU(l.ui))}
+function makeSteps0(l,mode){
  const prev=REG.slice(0,REG.indexOf(l)).flatMap(x=>x.words);
  if(mode==="legend"){const ex=[];l.words.forEach(w=>shuffle(kinds(w,"legend")).slice(0,2).forEach(t=>ex.push({t,w})));shuffle(prev).slice(0,2).forEach(w=>ex.push({t:pick(kinds(w,"lprev")),w}));return shuffle(ex)}
  if(mode==="review"){const ws=shuffle(l.words).slice(0,12),ex=ws.map(w=>({t:pick(kinds(w,"review")),w})),o=shuffle(ex);o.splice(5,0,matchStep(shuffle(l.words).slice(0,4),l.words));const out=withIntros(o);addSpeak(out,ws);return out}
@@ -349,10 +354,10 @@ function makeSteps(l,mode){
 function addSpeak(out,ws){if(!SPEAKOK())return;const m=ws.filter(multi),w=pick(m.length?m:ws);out.splice(Math.max(2,Math.round(out.length*.7)),0,{t:"speak",w})}
 function begin(o){L=Object.assign({sc0:score(),fresh:S.last!==today(),i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),maxCombo:0},o);L.total=L.steps.length;hideTip();prep();render();window.scrollTo(0,0)}
 function startLesson(id,mode){const l=LESSONS.find(x=>x.id===id);if(!l||!unlocked(l))return;mode=mode||(l.review?"review":"lesson");begin({l,mode,steps:makeSteps(l,mode),test:mode==="legend",hints:mode!=="legend"})}
-function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]&&!l.review).flatMap(l=>l.words));if(!pool.length)return;const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:pick(kinds(w,"jump")),w})}begin({l:{ui},mode:"jump",jump:ui,steps,test:true,hints:false})}
+function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]&&!l.review).flatMap(l=>l.words));if(!pool.length)return;const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:pick(kinds(w,"jump")),w})}easyOf(steps,easyU(ui));begin({l:{ui},mode:"jump",jump:ui,steps,test:true,hints:false})}
 function castSteps(){L.steps.forEach((s,i)=>{if(!s.ch){const pv=i>0?L.steps[i-1].ch:null;s.ch=pick(LCAST.filter(c=>c!==pv))}})}
 function prep(){castSteps();const s=L.steps[L.i];Object.assign(L,{sel:null,checked:false,res:null,typed:"",note:"",built:[],cmsg:""});
- if(s.t==="mcIs"||s.t==="mcEn")s.o=opts(s.w);
+ if(s.t==="mcIs"||s.t==="mcEn"||s.t==="lmc")s.o=opts(s.w);
  if(s.t==="build"||s.t==="lbuild")s.b=bank(s.w);
  if(s.t==="ebuild")s.b=ebank(s.w);
  if(s.t==="gap")s.g=gapOf(s.w);
@@ -360,7 +365,7 @@ function prep(){castSteps();const s=L.steps[L.i];Object.assign(L,{sel:null,check
  if(s.t==="match")L.m={L:shuffle(s.ws),R:shuffle(s.ws),a:null,b:null,done:new Set,bad:null};
  if(s.t==="intro"){meet(s.w);save();if(!S.mute)speak(s.w.is)}
  if(s.nw&&s.w){meet(s.w);save()}
- if((s.t==="mcIs"||s.t==="ebuild")&&!S.mute)speak(s.w.is);if(s.t==="listen"||s.t==="lbuild")speak(s.w.is);
+ if((s.t==="mcIs"||s.t==="ebuild")&&!S.mute)speak(s.w.is);if(s.t==="listen"||s.t==="lbuild"||s.t==="lmc")speak(s.w.is);
  for(const n of L.steps.slice(L.i+1,L.i+3))if(n.w)preload(n.w.is,n.ch?LVOICE[n.ch]:undefined)}
 /* Tap an English word in a prompt to see which Icelandic word in the answer means it */
 const enHints=(en,w,on)=>{if(!on||!w)return esc(en);const iw=[...new Set([w.is,...(w.alt||[])].join(" ").split(/\s+/).map(t=>t.toLowerCase().replace(/[?!.,:;"“”]/g,"")).filter(t=>DICT[t]))];
@@ -388,6 +393,7 @@ function lessonView(){
 
  const nwt=`<p class="nwtag">${NWI}New word</p>`,ktag=(s.nw?nwt:"")+tag;
  if(s.t==="intro"){body=`${nwt}<p class="kind">Learn this one</p>${P(`<b class="big" data-kara="${esc(s.w.is)}">${tapText(s.w.is)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<p class="note" style="text-align:start">Say it out loud a couple of times, then continue.</p>`}
+ else if(s.t==="lmc"){body=`${ktag}<p class="kind">What did you hear?</p><div class="lis">${spk()}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div><div class="opts">${s.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===s.w?" right":""}${L.checked&&L.sel===i&&o!==s.w?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(o.is)}</button>`).join("")}</div>${L.checked?"":`<button class="cantl" id="nolis">Can’t listen now</button>`}`;ready=L.sel!==null}
  else if(s.o){const toIs=s.t==="mcEn";body=`${ktag}<p class="kind">${toIs?"Which one means this?":"What does this mean?"}</p>${P(`<b class="big"${toIs?"":` data-kara="${esc(s.w.is)}"`}>${toIs?enHints(s.w.en,s.w,L.hints):showIs(s,L.hints)}</b>`,toIs?"":s.w.is)}<div class="opts">${s.o.map((o,i)=>`<button class="opt${L.sel===i?" sel":""}${L.checked&&o===s.w?" right":""}${L.checked&&L.sel===i&&o!==s.w?" wrong":""}" data-o="${i}"${L.checked?" disabled":""}><kbd>${i+1}</kbd>${esc(toIs?o.is:o.en)}</button>`).join("")}</div>`;ready=L.sel!==null}
  else if(s.t==="type"||s.t==="listen"){body=ktag+(s.t==="listen"?`<p class="kind">Type what you hear</p><div class="lis">${spk()}<button class="bigsay" data-say="${esc(s.w.is)}" aria-label="Play again">${SPK}</button>${L.hints?`<button class="bigsay sm" data-slow="${esc(s.w.is)}" aria-label="Play slowly">${SNAIL}</button>`:""}</div>`:`<p class="kind">Write this in Icelandic</p>${P(`<b class="big">${enHints(s.w.en,s.w,L.hints)}</b>`)}`)+`<form id="tf"><textarea id="ti" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type in Icelandic" aria-label="Your answer"${L.checked?" disabled":""}>${esc(L.typed)}</textarea></form>${TOUCH()?"":`<div class="keys">${["á","é","í","ó","ú","ý","æ","ö","þ","ð"].map(k=>`<button data-k="${k}"${L.checked?" disabled":""}>${k}</button>`).join("")}</div>`}${s.t==="listen"?`${L.checked?"":`<button class="cantl" id="nolis">Can’t listen now</button>`}`:""}`;ready=!!L.typed.trim()}
  else if(s.t==="speak"){body=`${ktag}<p class="kind">Say this out loud</p>${P(`<b class="big" data-kara="${esc(s.w.is)}">${tapText(s.w.is,L.hints)}</b><span class="mean">${esc(s.w.en)}</span>`,s.w.is)}<div class="spk"><button class="mic${L.recing?" on":""}" id="rec" aria-label="${L.recing?"Stop recording":"Record yourself"}">${L.recing?`<i class="sq"></i>`:MICI}</button><p>${L.recing?"Listening… tap to stop":L.rec?"Nice! Compare the two, or record again.":"Tap the microphone and say it"}</p>${L.rec?`<div class="cmp"><button class="chip" data-say="${esc(s.w.is)}">${SPK} Native</button><button class="chip" id="mine">${MICI} You</button></div>`:""}</div>`}
@@ -421,7 +427,7 @@ function tipsFor(w){const t=toks(w.is).map(x=>x.toLowerCase()),has=a=>a.find(x=>
 function explainHTML(s){const w=s.w,ok=L.res,a=L.ans,parts=[];
  if(a==null)parts.push(`<p>You skipped this one. Here's how it works.</p>`);
  else if(ok)parts.push(`<p>You got it right! Here's what's going on.</p>`);
- else if(s.o){const toIs=s.t==="mcEn";parts.push(`<p>You picked <b>${esc(toIs?a.is:a.en)}</b>, which ${toIs?`means “${esc(a.en)}”`:`is “${esc(a.is)}” in Icelandic`}. The answer was <b>${esc(toIs?w.is:w.en)}</b>.</p>`)}
+ else if(s.o){const toIs=s.t==="mcEn"||s.t==="lmc";parts.push(`<p>You picked <b>${esc(toIs?a.is:a.en)}</b>, which ${toIs?`means “${esc(a.en)}”`:`is “${esc(a.is)}” in Icelandic`}. The answer was <b>${esc(toIs?w.is:w.en)}</b>.</p>`)}
  else if(s.g)parts.push(`<p>You picked <b>${esc(a)}</b>${gl(a)}, but this sentence needs <b>${esc(s.g.word)}</b>${gl(s.g.word)}.</p>`);
  else{const en=s.t==="ebuild",right=en?etoks(w.en).join(" "):[w.is,...(w.alt||[])].sort((x,y)=>lev(norm(x),norm(a))-lev(norm(y),norm(a)))[0],ra=norm(a).split(" "),rr=norm(right).split(" ");
   const loose=x=>bare(x).replace(/th/g,"t");
@@ -441,11 +447,11 @@ function check(){const s=L.steps[L.i];if(L.checked)return;let ok=false;
  else if(s.t==="ebuild"){if(!L.built.length)return;ok=norm(L.built.map(i=>s.b[i]).join(" "))===norm(etoks(s.w.en).join(" "))}
  else if(s.t==="gap"){if(L.sel===null)return;ok=s.g.o[L.sel]===s.g.word}
  L.checked=true;L.res=ok;L.ans=s.o?s.o[L.sel]:s.g?s.g.o[L.sel]:s.t==="type"||s.t==="listen"?L.typed:L.built.map(i=>s.b[i]).join(" ");
- if(ok){L.good++;S.combo++;S.comboBest=Math.max(S.comboBest||0,S.combo);L.maxCombo=Math.max(L.maxCombo,S.combo);if(S.combo%5===0)L.cmsg=S.combo+" in a row!";ev("combo",S.combo);if(s.t==="listen"||s.t==="lbuild")ev("listen");if(!L.graded.has(s.w))grade(s.w,true)}
+ if(ok){L.good++;S.combo++;S.comboBest=Math.max(S.comboBest||0,S.combo);L.maxCombo=Math.max(L.maxCombo,S.combo);if(S.combo%5===0)L.cmsg=S.combo+" in a row!";ev("combo",S.combo);if(s.t==="listen"||s.t==="lbuild"||s.t==="lmc")ev("listen");if(!L.graded.has(s.w))grade(s.w,true)}
  else{L.mistakes++;S.combo=0;grade(s.w,false);if(!L.test)L.steps.push({t:s.t,w:s.w})}
  save();L.graded.add(s.w);beep(ok);if(!S.mute)speak(s.w.is);render()}
 /* "Can't listen now": no penalty, and every listening exercise left in this lesson becomes a reading one */
-const NOLIS={listen:"type",lbuild:"build"};
+const NOLIS={listen:"type",lbuild:"build",lmc:"mcEn"};
 function noListen(){if(L.checked)return;L.noListen=true;for(const k in AUD)AUD[k].pause();for(let k=L.i;k<L.steps.length;k++){const s=L.steps[k];if(NOLIS[s.t])s.t=NOLIS[s.t]}prep();toast("No more listening exercises this lesson");render()}
 function skip(){const s=L.steps[L.i];if(L.checked||!s.w)return;L.checked=true;L.res=false;L.ans=null;L.mistakes++;S.combo=0;grade(s.w,false);if(!L.test)L.steps.push({t:s.t,w:s.w});L.graded.add(s.w);save();beep(false);render()}
 function next(){L.expl=false;const s=L.steps[L.i];if(s.t==="intro"||s.t==="speak")L.good++;if(REC&&REC.state==="recording")REC.stop();if(MINE)MINE.pause();L.i++;
