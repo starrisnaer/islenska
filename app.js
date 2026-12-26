@@ -1,7 +1,7 @@
 /* Íslenska with Queen: app logic. Content lives in data.js, drawings in art.js. */
 {
 /* ---------- Course structure ---------- */
-const WORDS=[];for(const d in DECKS)DECKS[d].forEach(([is,en,alt])=>WORDS.push({id:is,is,en,alt,deck:d}));
+const WORDS=[];Object.keys(DECKS).forEach((d,ui)=>DECKS[d].forEach(([is,en,alt])=>WORDS.push({id:is,is,en,alt,deck:d,ui})));
 /* Saved progress is keyed by unit id: units from before the A1 expansion keep their old position-based id */
 const OLDU=["Greetings","Numbers","Food & drink","Everyday","Nature","Love","Phrases","To be & to have","Questions","Royal business","Days","Colours","Silly sentences","Christmas","Family","Feelings","Verbs in action","At the restaurant","Weather","Body","Past tense","Silly sentences 2","Idioms","Shopping","Hobbies","Holidays","Daily routine","Time & money","Home","The weekend","Travel","Directions","Reservations","At the doctor","Future plans","Work","Opinions","Telling stories","Comparisons","What if","Problems","Relationships","In the news","Film & TV","Jokes & wordplay","Debate","Subjunctive","At the office","Academic Icelandic","Passive voice","Formal letters","Society","Nuance","Proverbs","Sagas","Abstract ideas","Style & register","Idioms 2"];
 const uidOf=d=>{const i=OLDU.indexOf(d);return i>=0?"u"+i:"n"+d.toLowerCase().replace(/[^a-z0-9]+/g,"")};
@@ -40,6 +40,7 @@ const today=()=>dstr(new Date()),yday=()=>dstr(new Date(Date.now()-DAY));
 const mkey=(d=new Date())=>d.getFullYear()+"-"+(d.getMonth()+1);
 let S={cards:{},streak:0,last:"",xp:0,dayXp:0,xpDay:"",goal:50,done:{},rev:0,mute:false,days:[],best:0,
  gems:0,freezes:0,frozen:[],lost:null,boostUntil:0,combo:0,comboBest:0,q:null,mq:{},mbadges:[],stats:{},ach:{},legend:{},chests:{},storyDone:{},radioDone:{},owned:{},outfit:{top:"red",crown:"gold"},joined:today()};
+const BLANK=JSON.parse(JSON.stringify(S));
 try{const j=localStorage.getItem("isl-v1");if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
 const save=()=>{try{localStorage.setItem("isl-v1",JSON.stringify(S))}catch(e){}};
 const st=w=>S.cards[w.id]||{box:0,due:0};
@@ -64,6 +65,8 @@ const FIRST3=!S.v3;
 if(FIRST3){UNITS.forEach(u=>{const r=u.lessons[u.lessons.length-1];if(u.lessons.filter(l=>!l.review).every(l=>S.done[l.id]))S.done[r.id]=S.done[r.id]||1});S.v3=1;save()}
 /* v4: new units and lessons that landed behind her progress count as done, so nothing ahead gets locked */
 if(!S.v4){let later=false;for(let i=LESSONS.length-1;i>=0;i--){const id=LESSONS[i].id;if(S.done[id])later=true;else if(later)S.done[id]=1}S.v4=1;save()}
+/* v5: the number units each gained a lesson (11, 12, 20, 50 ...). Same rule: nothing she has passed gets locked. The new words turn up in her next lessons instead. */
+if(!S.v5){let later=false;for(let i=LESSONS.length-1;i>=0;i--){const id=LESSONS[i].id;if(S.done[id])later=true;else if(later)S.done[id]=1}S.v5=1;save()}
 
 /* ---------- Audio ---------- */
 let voice=null;function findVoice(){try{voice=speechSynthesis.getVoices().find(v=>/^is/i.test(v.lang))||null}catch(e){}}
@@ -242,7 +245,7 @@ function lgSettle(){const cur=wkey();if(S.lgw===cur)return;const prev=S.lgw;S.lg
  const L2=LEAGUES[S.lg],up=S.lg>old,down=S.lg<old;
  pop({art:lgBadge(S.lg,96),title:up?`Promoted to the ${L2[1]} League!`:down?`Back to the ${L2[1]} League`:`You stayed in the ${L2[1]} League`,
   body:`You finished <b>#${rank}</b> last week with ${rows[rank-1].xp} XP.${prize?` That's a podium finish: <b>+${prize} gems</b>!`:""}${down?" A fresh week starts now. Þetta reddast!":up?" Konungleg frammistaða!":""}`,btns:[["ok","Continue","pri"]]});
- pop({art:`<span class="bigic">📅</span>`,title:"Your week in Icelandic",body:wkLabel(prev),extra:recapHTML(prev),btns:[["share","Send to Queen","pri"],["ok","Close"]],on:{share:()=>shareRecap(prev)}});if(up)loveCheck()}
+ pop({art:`<span class="bigic">📅</span>`,title:"Your week in Icelandic",body:wkLabel(prev),extra:recapHTML(prev),btns:[["share","Send to Queen","pri"],["ok","Close"]],on:{share:()=>shareRecap(prev)}});if(up)loveCheck();askBackup()}
 function lgBadge(i,sz){const[,,c,d]=LEAGUES[i],lk=i>(S.lg||0)&&i>(S.lgBest||0);
  return`<svg class="lgb${lk?" lk":""}" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 9v14c0 11-8 18-18 22C14 41 6 34 6 23V9z" fill="${lk?"#4a5560":d}"/><path d="M24 7 38 12v11c0 9-6 15-14 18-8-3-14-9-14-18V12z" fill="${lk?"#5d6a75":c}"/><path d="M24 7 38 12v5C30 15 18 15 10 17v-5z" fill="#fff" opacity=".25"/>${lk?`<path d="M19 22h10v8H19zM21 22v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#2c343c" stroke-width="2.4"/>`:`<path d="m24 15 2.6 5.4 5.9.8-4.3 4.1 1 5.9L24 28.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#fff" opacity=".9"/>`}</svg>`}
 function leftTxt(){const ms=wkEnd(wkey())-Date.now(),h=Math.ceil(ms/36e5);return h>=48?Math.floor(h/24)+" days":h>=24?"1 day "+(h-24)+" h":h+" hours"}
@@ -295,6 +298,43 @@ async function recToggle(){if(REC&&REC.state==="recording"){REC.stop();return}
  catch(e){toast("The microphone isn't available. Tap “Can’t speak now” to skip.");L.recing=false;render()}}
 function playMine(){if(!L||!L.rec)return;try{MINE=MINE||new Audio();MINE.src=L.rec;MINE.play().catch(()=>{})}catch(e){}}
 function noSpeak(){if(REC&&REC.state==="recording")REC.stop();S.noSpeakUntil=Date.now()+36e5;save();for(let k=L.i;k<L.steps.length;k++){const s=L.steps[k];if(s.t==="speak")s.t=multi(s.w)?"build":(L.l&&easyU(L.l.ui)?"mcEn":"type")}prep();toast("No speaking for the next hour");render()}
+/* ---------- Resume: the lesson in progress is kept, so closing the app (or swiping back) doesn't lose it ---------- */
+const LKEY="isl-lesson",wKey=w=>w.deck+"|"+w.is;
+const clearL=()=>{try{localStorage.removeItem(LKEY)}catch(e){}};
+function saveL(){if(!L)return;if(L.fin||L.fail)return clearL();
+ try{localStorage.setItem(LKEY,JSON.stringify({at:Date.now(),day:today(),id:L.l.id,jump:L.jump,mode:L.mode,test:L.test,hints:L.hints,i:L.i,good:L.good,mistakes:L.mistakes,maxCombo:L.maxCombo,total:L.total,sc0:L.sc0,fresh:L.fresh,checked:L.checked,el:Date.now()-L.t0,
+  graded:[...L.graded].filter(Boolean).map(wKey),steps:L.steps.map(s=>({t:s.t,nw:s.nw,ch:s.ch,w:s.w&&wKey(s.w),ws:s.ws&&s.ws.map(wKey)}))}))}catch(e){}}
+function readL(){try{const d=JSON.parse(localStorage.getItem(LKEY)||"null");if(!d||Date.now()-d.at>DAY||(!d.i&&!d.checked))return null;
+  const by=new Map(WORDS.map(w=>[wKey(w),w])),g=k=>{const w=by.get(k);if(!w)throw 0;return w};
+  const l=d.mode==="jump"?{ui:d.jump}:LESSONS.find(x=>x.id===d.id);if(!l||!UNITS[l.ui])return null;
+  return{...d,l,graded:new Set(d.graded.map(g)),steps:d.steps.map(s=>{const o={t:s.t,ch:s.ch};if(s.nw)o.nw=1;if(s.w)o.w=g(s.w);if(s.ws)o.ws=s.ws.map(g);return o})}}catch(e){return null}}
+function resumeL(){const d=readL();if(!d)return clearL();
+ L={l:d.l,jump:d.jump,mode:d.mode,test:d.test,hints:d.hints,i:d.i,good:d.good,mistakes:d.mistakes,maxCombo:d.maxCombo,total:d.total,sc0:d.sc0,fresh:d.day===today()?d.fresh:S.last!==today(),graded:d.graded,steps:d.steps,t0:Date.now()-d.el};
+ window.scrollTo(0,0);if(d.checked)next();else{prep();render()}}
+function offerL(){const d=readL();if(!d)return clearL();const u=UNITS[d.l.ui],what=d.mode==="jump"?`Jump test to ${esc(u.name)}`:`${esc(u.name)}, ${d.l.review?"unit review":"lesson "+(d.l.li+1)}`;
+ pop({art:CHAR.queen(),title:"Pick up where you left off?",body:`${what}. You're ${Math.min(99,Math.round((d.test?d.i:d.good)/d.total*100))}% of the way through.`,btns:[["go","Continue","pri"],["no","No thanks",""]],on:{go:resumeL,no:clearL}},true)}
+/* Open the path at the lesson she's on, not at the top */
+try{history.scrollRestoration="manual"}catch(e){}
+function goCur(smooth){const n=view()==="learn"&&!L&&!SP?app.querySelector(".node.cur"):null;window.scrollTo({top:n?Math.max(0,n.getBoundingClientRect().top+scrollY-innerHeight*.42):0,behavior:smooth?"smooth":"auto"})}
+/* ---------- Backup: her progress as a small file she can save or send to Queen, and restore on any phone ---------- */
+const bkName=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return`islenska-backup-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.txt`};
+const bkDone=()=>{S.bk=today();save();if(!L&&!SP&&view()==="profile")render()};
+async function backup(){const f=new File([JSON.stringify({app:"islenska",v:1,at:Date.now(),S})],bkName(),{type:"text/plain"});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});bkDone();toast("Backup made");return}}catch(e){if(e&&e.name==="AbortError")return}
+ try{const a=document.createElement("a"),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);bkDone();toast("Backup saved to your downloads")}catch(e){toast("Couldn't make a backup right now")}}
+const BKT={love:{},xpw:{},wst:{},lg:0,lgw:"",lgBest:0,lgPrev:0};
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+/* Only accept a file this app made; skip any field that isn't the kind of value the app expects */
+function parseBackup(t){try{const d=JSON.parse(t);if(!isObj(d)||d.app!=="islenska"||!isObj(d.S)||!isObj(d.S.cards)||!isObj(d.S.done)||!Number.isFinite(d.S.xp))return null;
+  const n={};for(const k in d.S){const v=d.S[k],b=k in BLANK?BLANK[k]:BKT[k];if(b!==undefined&&b!==null&&v!==null&&(Array.isArray(b)!==Array.isArray(v)||typeof b!==typeof v))continue;if(b!==undefined&&b!==null&&v===null)continue;n[k]=v}return{at:d.at,S:Object.assign({},JSON.parse(JSON.stringify(BLANK)),n)}}catch(e){return null}}
+const bkSum=s=>`${Object.keys(s.done).length} lessons · ${s.xp} XP · best streak ${Math.max(s.best||0,s.streak||0)}`;
+async function restoreFile(file){let b=null;try{b=file.size<5e6?parseBackup(await file.text()):null}catch(e){}
+ if(!b)return pop({title:"That's not a backup file",body:"Pick the file called <b>islenska-backup</b> followed by a date.",btns:[["ok","OK","pri"]]},true);
+ const when=Number.isFinite(b.at)?new Date(b.at).toLocaleDateString("en",{month:"long",day:"numeric",year:"numeric"}):"an unknown date";
+ pop({title:"Restore this backup?",body:`<b>Backup from ${esc(when)}</b><br>${esc(bkSum(b.S))}<br><br><b>On this phone now</b><br>${esc(bkSum(S))}<br><br>Restoring replaces what's on this phone.`,btns:[["go","Restore","pri"],["no","Cancel",""]],
+  on:{go:()=>{S=b.S;S.bk=today();clearL();try{localStorage.setItem("isl-v1",JSON.stringify(S));sessionStorage.setItem("isl-restored","1")}catch(e){return toast("Couldn't restore: this phone's storage is full")}location.reload()}}},true)}
+function askBackup(){if(sv("lessons")<5||S.bk&&between(S.bk,today())<28||S.bkAsk&&between(S.bkAsk,today())<28)return;S.bkAsk=today();save();
+ pop({art:`<span class="bigic">💾</span>`,title:"Back up your progress?",body:"Your streak, letters and outfits are only saved on this phone. Send Queen a backup file to keep them safe.",btns:[["go","Back up now","pri"],["no","Not now",""]],on:{go:backup}})}
 /* Winter snow on the path (December to February). */
 const WINTER=()=>[11,0,1].includes(new Date().getMonth());
 function snowLayer(){let el=document.getElementById("snow");if(!el){el=document.createElement("div");el.id="snow";el.setAttribute("aria-hidden","true");el.innerHTML=Array.from({length:28},(_,i)=>`<i style="left:${(i*41)%100}%;animation-delay:-${(i*1.7)%14}s;animation-duration:${11+(i*2.3)%9}s;--s:${.5+((i*7)%10)/14};--dx:${((i*13)%40)-20}px">${i%3?"●":"❄"}</i>`).join("");document.body.appendChild(el)}
@@ -320,13 +360,16 @@ let L=null,SP=null;const LIVES=3,JQ=12;
 function opts(w){const o=[w,...shuffle(WORDS.filter(x=>x.deck===w.deck&&x!==w)).slice(0,3)];for(const x of shuffle(WORDS))if(o.length<4&&!o.includes(x))o.push(x);return shuffle(o)}
 const toks=s=>s.replace(/[?!.,]/g,"").split(" ");
 const abc=a=>a.sort((x,y)=>x.localeCompare(y,"is",{sensitivity:"base"}));
-function bank(w){const t=toks(w.is),tn=t.map(norm),ex=[...new Set(WORDS.filter(x=>x!==w&&x.is.includes(" ")).flatMap(x=>toks(x.is)))].filter(x=>!tn.includes(norm(x)));return abc([...t,...shuffle(ex).slice(0,4)])}
+/* Wrong tiles and look-alikes come from units she has reached, not from the whole course (topped up from everything only if there are too few). */
+const upTo=ui=>upTo[ui]||(upTo[ui]=WORDS.filter(x=>x.ui<=ui)),reach=()=>L&&L.l&&L.l.ui!==undefined?L.l.ui:UNITS.length;
+const wrongs=(f,n)=>{const a=shuffle(f(upTo(reach())));if(a.length<n)for(const x of shuffle(f(WORDS)))if(a.length<n&&!a.includes(x))a.push(x);return a.slice(0,n)};
+function bank(w){const t=toks(w.is),tn=t.map(norm),ex=ws=>[...new Set(ws.filter(x=>x!==w&&x.is.includes(" ")).flatMap(x=>toks(x.is)))].filter(x=>!tn.includes(norm(x)));return abc([...t,...wrongs(ex,4)])}
 /* English answer tiles: the meaning without notes like "(men)" */
 const etoks=s=>s.split(" / ")[0].replace(/\([^)]*\)/g," ").replace(/[?!.,;:"“”…\/]/g," ").trim().split(/\s+/).filter(x=>/[a-z0-9]/i.test(x));
-function ebank(w){const t=etoks(w.en),tn=w.en.split(" / ").flatMap(etoks).map(norm),ex=[...new Set(WORDS.filter(x=>x!==w).flatMap(x=>etoks(x.en)).map(x=>x==="I"?x:x.toLowerCase()))].filter(x=>!tn.includes(norm(x)));return abc([...t,...shuffle(ex).slice(0,Math.max(3,Math.min(6,9-t.length)))])}
+function ebank(w){const t=etoks(w.en),tn=w.en.split(" / ").flatMap(etoks).map(norm),ex=ws=>[...new Set(ws.filter(x=>x!==w).flatMap(x=>etoks(x.en)).map(x=>x==="I"?x:x.toLowerCase()))].filter(x=>!tn.includes(norm(x)));return abc([...t,...wrongs(ex,Math.max(3,Math.min(6,9-t.length)))])}
 /* "Select the missing word": blank out one word, offer look-alikes (er / ert / eru ...) */
 const lev=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
-const VOC=()=>VOC.v||(VOC.v=[...new Set(WORDS.flatMap(x=>toks(x.is).map(t=>t.toLowerCase())))].filter(t=>t.length>1&&!/old norse/i.test(DICT[t]||"")));
+const VOC=(ui=reach())=>VOC[ui]||(VOC[ui]=[...new Set(upTo(ui).flatMap(x=>toks(x.is).map(t=>t.toLowerCase())))].filter(t=>t.length>1&&!/old norse/i.test(DICT[t]||"")));
 function gapOf(w){const t=w.is.split(" "),cand=t.map((x,i)=>i).filter(i=>norm(t[i]).length>1);const i=pick(cand.length?cand:t.map((x,i)=>i)),raw=t[i],word=raw.replace(/[?!.,…¿¡]/g,""),lw=word.toLowerCase();
  const inS=w.is.toLowerCase().split(/[\s?!.,]+/),near=shuffle(VOC().filter(v=>v!==lw&&!inS.includes(v))).map(v=>[v,lev(v,lw)+(v[0]===lw[0]?0:1.5)]).filter(x=>x[1]<=Math.max(2,lw.length*.6)).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
  const o=near.slice(0,2);for(const v of shuffle(VOC()))if(o.length<2&&v!==lw&&!o.includes(v))o.push(v);
@@ -339,17 +382,21 @@ const kinds=(w,m)=>KINDS[m][long(w)?"long":multi(w)?"multi":"one"];
 const EASYU=SECS[2].units[0],easyU=ui=>ui<EASYU;
 const EASYT={type:w=>multi(w)?"build":"mcEn",listen:w=>multi(w)?"lbuild":"lmc"};
 const easyOf=(steps,on)=>{if(on)for(const s of steps)if(s.w&&EASYT[s.t])s.t=EASYT[s.t](s.w);return steps};
+/* In those sections a word never comes up twice in the same kind of exercise within a lesson. */
+const EASYK=w=>multi(w)?["lbuild","gap","build","ebuild","mcIs"]:["lmc","mcEn","mcIs"];
+const noRepeat=steps=>{const used=new Map;for(const s of steps){if(!s.w||s.t==="speak")continue;const u=used.get(s.w)||new Set;used.set(s.w,u);if(u.has(s.t))s.t=EASYK(s.w).find(t=>!u.has(t))||s.t;u.add(s.t)}return steps};
 /* A word she hasn't met yet first turns up in an easy "What does this mean?" exercise, its new part in purple: tap it to see what it means. */
 const NWK=w=>multi(w)?pick(["ebuild","ebuild","mcIs"]):"mcIs";
 function withIntros(order){const out=[],met=new Set;for(const s of order){for(const w of s.ws||[s.w])if(!seen(w)&&!met.has(w)){met.add(w);out.push({t:NWK(w),w,nw:1})}out.push(s)}return out}
 function matchStep(ws,pool){const mw=[...ws].slice(0,4);for(const w of[...shuffle(pool),...shuffle(WORDS)])if(mw.length<4&&!mw.includes(w))mw.push(w);return{t:"match",ws:mw}}
-function makeSteps(l,mode){return easyOf(makeSteps0(l,mode),easyU(l.ui))}
+function makeSteps(l,mode){const e=easyU(l.ui),st=easyOf(makeSteps0(l,mode),e);return e?noRepeat(st):st}
 function makeSteps0(l,mode){
  const prev=REG.slice(0,REG.indexOf(l)).flatMap(x=>x.words);
  if(mode==="legend"){const ex=[];l.words.forEach(w=>shuffle(kinds(w,"legend")).slice(0,2).forEach(t=>ex.push({t,w})));shuffle(prev).slice(0,2).forEach(w=>ex.push({t:pick(kinds(w,"lprev")),w}));return shuffle(ex)}
  if(mode==="review"){const ws=shuffle(l.words).slice(0,12),ex=ws.map(w=>({t:pick(kinds(w,"review")),w})),o=shuffle(ex);o.splice(5,0,matchStep(shuffle(l.words).slice(0,4),l.words));const out=withIntros(o);addSpeak(out,ws);return out}
  const ex=[];l.words.forEach(w=>shuffle(kinds(w,"lesson")).slice(0,2).forEach(t=>ex.push({t,w})));
- shuffle(prev).slice(0,3).forEach(w=>ex.push({t:pick(kinds(w,"prev")),w}));
+ /* words from earlier lessons; any she never met (added to the course later) come first */
+ shuffle(prev).sort((a,b)=>!!seen(a)-!!seen(b)).slice(0,3).forEach(w=>ex.push({t:pick(kinds(w,"prev")),w}));
  const order=shuffle(ex);order.splice(Math.min(4,order.length),0,matchStep(l.words,[...prev,...UNITS[l.ui].ws]));const out=withIntros(order);addSpeak(out,l.words);return out}
 function addSpeak(out,ws){if(!SPEAKOK())return;const m=ws.filter(multi),w=pick(m.length?m:ws);out.splice(Math.max(2,Math.round(out.length*.7)),0,{t:"speak",w})}
 function begin(o){L=Object.assign({sc0:score(),fresh:S.last!==today(),i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),maxCombo:0},o);L.total=L.steps.length;hideTip();prep();render();window.scrollTo(0,0)}
@@ -530,7 +577,7 @@ function profile(){const sc=score(),lv=levelOf(sc),learned=WORDS.filter(seen).le
  <h2 class="ph">Letters from Queen</h2><div class="loves">${LOVE.map(x=>{const got=(S.love||{})[x.id];return got?`<button class="lv got" data-love="${x.id}">${ENV(false)}<b>${esc(x.title)}</b><small>Tap to read</small></button>`:`<div class="lv">${ENV(false)}<b>Sealed</b><small>${esc(x.hint)}</small></div>`}).join("")}</div>
  <h2 class="ph">Achievements</h2><div class="achs">${ACH.map(a=>{const lvl=S.ach[a.id]||0,v=a.v(),nxt=a.lv[lvl],max=lvl>=a.lv.length;return`<div class="ach${lvl?"":" off"}">${BADGE(a.c,a.ic,a.lv.length>1&&lvl?lvl:0,lvl>0)}<div><b>${a.name}</b><small>${max?"Maxed out":esc(a.d(nxt))}</small>${max?"":`<div class="qbar sm"><i style="width:${Math.min(100,v/nxt*100)}%"></i><span>${Math.min(v,nxt)} / ${nxt}</span></div>`}</div></div>`}).join("")}</div>
  <h2 class="ph">Monthly badges</h2>${S.mbadges.length?`<div class="mbs">${S.mbadges.map(b=>`<div class="mbg">${BADGE(MCOL[b.i],"scroll",0)}<b>${esc(b.name)}</b><small>${esc(b.m)}</small></div>`).join("")}</div>`:`<p class="note" style="text-align:start">None yet. Finish ${MQ_GOAL} daily quests in a month to earn one.</p>`}
- <h2 class="ph">Settings</h2><div class="sets"><div class="setr remr"><div><b>Daily reminder</b><small>${S.remind?"Set for "+remLab(S.remind)+". Pick another time to add a new one.":"Pick a time and Queen will nudge you every day."}</small>${remindHTML()}</div></div><div class="setr"><div><b>Sound effects</b><small>Chimes for right and wrong answers</small></div><button class="tgl${S.mute?"":" on"}" data-act="mute" role="switch" aria-checked="${!S.mute}" aria-label="Sound effects"><i></i></button></div><div class="setr"><div><b>Daily goal</b><small>XP to earn each day</small></div><div class="goals">${[[20,"Casual"],[50,"Regular"],[80,"Serious"],[120,"Intense"]].map(([g,n])=>`<button class="gl${S.goal===g?" on":""}" data-goal="${g}">${n}<small>${g} XP</small></button>`).join("")}</div></div></div>`}
+ <h2 class="ph">Settings</h2><div class="sets"><div class="setr remr"><div><b>Daily reminder</b><small>${S.remind?"Set for "+remLab(S.remind)+". Pick another time to add a new one.":"Pick a time and Queen will nudge you every day."}</small>${remindHTML()}</div></div><div class="setr"><div><b>Backup</b><small>${S.bk?`Last backup: ${pd(S.bk).toLocaleDateString("en",{month:"long",day:"numeric"})}.`:"No backup yet."} Your progress is only saved on this phone. Save the file, or send it to Queen.</small></div><div class="bkb"><button class="pri" id="bkup">Back up</button><button id="bkin">Restore</button><input type="file" id="bkfile" accept=".txt,.json,text/plain,application/json" hidden></div></div><div class="setr"><div><b>Sound effects</b><small>Chimes for right and wrong answers</small></div><button class="tgl${S.mute?"":" on"}" data-act="mute" role="switch" aria-checked="${!S.mute}" aria-label="Sound effects"><i></i></button></div><div class="setr"><div><b>Daily goal</b><small>XP to earn each day</small></div><div class="goals">${[[20,"Casual"],[50,"Regular"],[80,"Serious"],[120,"Intense"]].map(([g,n])=>`<button class="gl${S.goal===g?" on":""}" data-goal="${g}">${n}<small>${g} XP</small></button>`).join("")}</div></div></div>`}
 
 const SHOP=[{id:"freeze",name:"Streak freeze",desc:"Protects your streak for one missed day. You can hold 2.",cost:200,art:FREEZE},{id:"boost",name:"XP boost",desc:"Double XP for 30 minutes.",cost:150,art:BOLT}];
 const WARD=[
@@ -619,10 +666,11 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!spop.hidden)tog
 const VIEWS={learn,leagues,sections,stories,practice,match:matchView,review:matchView,sounds,words,quests:questsView,profile,shop};
 const TAB={sections:"learn",match:"practice",review:"practice",sounds:"practice",words:"practice",shop:"profile"};
 const view=()=>VIEWS[location.hash.slice(1)]?location.hash.slice(1):"learn";
-function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L||SP)document.body.classList.remove("snowy");if(L)return lessonView();if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a.ni").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));VIEWS[v]();side();snowLayer();showPop()}
-function home(){L=null;SP=null;RA.pause();MG=null;if(location.hash&&location.hash!=="#learn")location.hash="learn";else render();window.scrollTo(0,0)}
+function render(){document.body.classList.toggle("inl",!!(L||SP));hud();if(L||SP)document.body.classList.remove("snowy");if(L){saveL();return lessonView()}if(SP)return storyView();const v=view(),t=TAB[v]||v;document.querySelectorAll("#nav a.ni").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+t));VIEWS[v]();side();snowLayer();showPop()}
+function home(){clearL();L=null;SP=null;RA.pause();MG=null;if(location.hash&&location.hash!=="#learn")location.hash="learn";else{render();goCur()}}
 function leaveStory(){SP=null;RA.pause();clearTimeout(raT);if(location.hash!=="#stories")location.hash="stories";else render();window.scrollTo(0,0)}
 app.addEventListener("input",e=>{if(e.target.id==="ti"){L.typed=e.target.value;const c=document.getElementById("chk");if(c)c.disabled=!L.typed.trim()}});
+app.addEventListener("change",e=>{if(e.target.id==="bkfile"&&e.target.files[0]){const f=e.target.files[0];e.target.value="";restoreFile(f)}});
 app.addEventListener("submit",e=>{e.preventDefault();if(!L||L.checked)return;if(TOUCH())document.activeElement.blur();else check()});
 /* While the phone's keyboard is up, the lesson tucks the top bar away so the question, the answer box and Check all fit above it */
 if(window.visualViewport){const vv=visualViewport;let full=vv.height;addEventListener("orientationchange",()=>{full=0});
@@ -636,7 +684,7 @@ app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.
  const b=e.target.closest("button,#card");if(!b||b.disabled)return;const d=b.dataset;
  if(d.tw){e.stopPropagation();return showTip(b)}
  if(d.go)return startLesson(d.go);
- if(d.vs!==undefined){viewSec=+d.vs;popNode=null;if(location.hash==="#learn"||!location.hash)render();else location.hash="learn";window.scrollTo(0,0);return}
+ if(d.vs!==undefined){viewSec=+d.vs;popNode=null;if(location.hash==="#learn"||!location.hash)render();else location.hash="learn";goCur();return}
  if(d.guide!==undefined)return guide(+d.guide);
  if(d.act==="mute"){S.mute=!S.mute;save();return render()}
  if(d.goal){S.goal=+d.goal;save();return render()}
@@ -646,6 +694,8 @@ app.addEventListener("click",e=>{if(popNode&&!L&&!SP&&!e.target.closest(".npop,.
  if(b.id==="mine")return playMine();
  if(b.id==="nospk")return noSpeak();
  if(d.love)return openLove(d.love);
+ if(b.id==="bkup")return backup();
+ if(b.id==="bkin")return document.getElementById("bkfile").click();
  if(d.share!==undefined)return shareRecap(d.share||wkey());
  if(d.sec!==undefined){const k=+d.sec;openSec.has(k)?openSec.delete(k):openSec.add(k);return render()}
  if(d.say!==undefined){e.stopPropagation();const now=Date.now(),sl=d.say===lastSay&&now-lastAt<4000&&!lastSlow;lastSay=d.say;lastAt=now;lastSlow=sl;speak(d.say,sl,d.v);return}
@@ -691,7 +741,9 @@ document.addEventListener("keydown",e=>{if(!modal.hidden)return;
   return}
  if(view()!=="match"||!MG||!MG.L||MG.fin||e.target.closest("input,select")||!/^[0-9]$/.test(e.key))return;
  const k=+e.key;if(k>=1&&k<=5)mgTap("R",k-1);else mgTap("L",(k+4)%10)});
-window.addEventListener("hashchange",()=>{L=null;SP=null;MG=null;popNode=null;RA.pause();render();window.scrollTo(0,0)});
+window.addEventListener("hashchange",()=>{L=null;SP=null;MG=null;popNode=null;RA.pause();render();goCur();offerL()});
+/* tapping Home while already on the path brings her back to her lesson */
+document.getElementById("nav").addEventListener("click",e=>{const a=e.target.closest("a.ni");if(a&&a.getAttribute("href")==="#learn"&&view()==="learn"&&!L&&!SP){viewSec=curSec();popNode=null;render();goCur(true)}});
 setInterval(()=>{if(!L&&!SP)hud()},30e3);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();lgSettle();lostPop();if(!L&&!SP)render()}});
 
@@ -699,7 +751,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){settle();
 settle();quests();lgSettle();
 if(FIRST3){checkAch(true);S.gems+=250;S.freezes=Math.max(S.freezes,1);save();
  pop({art:JESS(S.outfit),title:"Velkomin, Queen!",body:"The new Íslenska is here: gems, quests, stories, radio, Legendary lessons, achievements and your own avatar. Queen left you a gift: <b>250 gems and a streak freeze</b>.",btns:[["ok","Let's go!","pri"]],sound:false})}
-lostPop();loveCheck();render();
+lostPop();loveCheck();offerL();render();goCur();
+try{if(sessionStorage.getItem("isl-restored")){sessionStorage.removeItem("isl-restored");setTimeout(()=>toast("Progress restored. Welcome back, Queen!"),400)}}catch(e){}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 /* Christmas opening screen: shown once, the first time she opens this version. */
 if(!S.xmas26){const x=document.createElement("div");x.id="xmas";
  const flakes=Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:-${(i*0.73)%9}s;animation-duration:${7+(i*1.3)%6}s;font-size:${10+(i*7)%16}px">❄</i>`).join("");
