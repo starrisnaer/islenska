@@ -238,7 +238,7 @@ function lgSettle(){const cur=wkey();if(S.lgw===cur)return;const prev=S.lgw;S.lg
  const rows=standings(prev,S.lg,wkEnd(prev).getTime()-1),rank=rows.findIndex(x=>x.me)+1,old=S.lg;S.lgPrev=old;
  if(rank<=UP&&S.lg<LEAGUES.length-1)S.lg++;else if(rank>BOARD-DOWN&&S.lg>0)S.lg--;
  const prize=[100,60,40][rank-1]||0;S.gems+=prize;S.lgBest=Math.max(S.lgBest||0,S.lg);
- for(const k in S.xpw)if(k<prev)delete S.xpw[k];save();
+ for(const k in S.xpw)if(pd(k)<pd(prev))delete S.xpw[k];save();
  const L2=LEAGUES[S.lg],up=S.lg>old,down=S.lg<old;
  pop({art:lgBadge(S.lg,96),title:up?`Promoted to the ${L2[1]} League!`:down?`Back to the ${L2[1]} League`:`You stayed in the ${L2[1]} League`,
   body:`You finished <b>#${rank}</b> last week with ${rows[rank-1].xp} XP.${prize?` That's a podium finish: <b>+${prize} gems</b>!`:""}${down?" A fresh week starts now. Þetta reddast!":up?" Konungleg frammistaða!":""}`,btns:[["ok","Continue","pri"]]});
@@ -278,7 +278,7 @@ function fanfare(){if(S.mute)return;try{ac=ac||new AudioContext();const t=ac.cur
 /* ---------- Weekly recap ---------- */
 const wst=(k,f)=>{S.wst=S.wst||{};const w=wkey(),o=S.wst[w]=S.wst[w]||{lessons:0,stories:0,combo:0};f(o)};
 const lgOf=k=>k===wkey()?(S.lg||0):(S.lgPrev??S.lg??0);
-function weekStats(k){const e=dstr(wkEnd(k)),o=(S.wst||{})[k]||{lessons:0,stories:0,combo:0},words=Object.values(S.cards).filter(c=>c.met&&c.met>=k&&c.met<e).length,days=S.days.filter(d=>d>=k&&d<e).length;
+function weekStats(k){const a=pd(k),e=wkEnd(k),inWk=d=>{const x=pd(d);return x>=a&&x<e},o=(S.wst||{})[k]||{lessons:0,stories:0,combo:0},words=Object.values(S.cards).filter(c=>c.met&&inWk(c.met)).length,days=S.days.filter(inWk).length;
  const rows=standings(k,lgOf(k),k===wkey()?Date.now():wkEnd(k).getTime()-1),rank=rows.findIndex(r=>r.me)+1;return{...o,words,days,xp:(S.xpw||{})[k]||0,rank}}
 const wkLabel=k=>{const a=pd(k),b=new Date(a);b.setDate(b.getDate()+6);const f=d=>d.toLocaleDateString("en",{month:"short",day:"numeric"});return f(a)+" – "+f(b)};
 function recapText(k){const w=weekStats(k);return`Íslenska week 👑 ${wkLabel(k)}\n🔥 ${w.days} day${w.days===1?"":"s"} practised\n📚 ${w.words} new words\n✅ ${w.lessons} lesson${w.lessons===1?"":"s"}${w.stories?`, ${w.stories} stor${w.stories===1?"y":"ies"}`:""}\n⚡ ${w.xp} XP${w.combo>=5?` · best combo ${w.combo}`:""}\n🏆 #${w.rank} in the ${LEAGUES[lgOf(k)][1]} League\n— Jess`}
@@ -336,7 +336,7 @@ const multi=w=>w.is.includes(" "),long=w=>w.is.split(" ").length>=6;
 const KINDS={lesson:{one:["type","listen","listen","mcEn","mcIs"],multi:["build","ebuild","type","gap","listen","mcIs"],long:["build","ebuild","lbuild","gap","mcIs","mcEn"]},legend:{one:["type","listen","type"],multi:["build","type","listen"],long:["build","lbuild","lbuild"]},review:{one:["type","listen","mcEn","mcIs"],multi:["build","ebuild","type","gap","listen","mcIs"],long:["build","ebuild","lbuild","gap","mcIs","mcEn"]},prev:{one:["type"],multi:["build","type"],long:["build"]},lprev:{one:["listen"],multi:["type"],long:["lbuild"]},jump:{one:["type","listen","mcEn"],multi:["build","type","listen"],long:["build","lbuild","mcEn"]}};
 const kinds=(w,m)=>KINDS[m][long(w)?"long":multi(w)?"multi":"one"];
 /* Sections 1 and 2: no typing in Icelandic yet. Typing turns into tapping: choose the right word, or build from tiles. */
-const EASYU=20,easyU=ui=>ui<EASYU;
+const EASYU=SECS[2].units[0],easyU=ui=>ui<EASYU;
 const EASYT={type:w=>multi(w)?"build":"mcEn",listen:w=>multi(w)?"lbuild":"lmc"};
 const easyOf=(steps,on)=>{if(on)for(const s of steps)if(s.w&&EASYT[s.t])s.t=EASYT[s.t](s.w);return steps};
 /* A word she hasn't met yet first turns up in an easy "What does this mean?" exercise, its new part in purple: tap it to see what it means. */
@@ -354,7 +354,7 @@ function makeSteps0(l,mode){
 function addSpeak(out,ws){if(!SPEAKOK())return;const m=ws.filter(multi),w=pick(m.length?m:ws);out.splice(Math.max(2,Math.round(out.length*.7)),0,{t:"speak",w})}
 function begin(o){L=Object.assign({sc0:score(),fresh:S.last!==today(),i:0,good:0,mistakes:0,graded:new Set,t0:Date.now(),maxCombo:0},o);L.total=L.steps.length;hideTip();prep();render();window.scrollTo(0,0)}
 function startLesson(id,mode){const l=LESSONS.find(x=>x.id===id);if(!l||!unlocked(l))return;mode=mode||(l.review?"review":"lesson");begin({l,mode,steps:makeSteps(l,mode),test:mode==="legend",hints:mode!=="legend"})}
-function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]&&!l.review).flatMap(l=>l.words));if(!pool.length)return;const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:pick(kinds(w,"jump")),w})}easyOf(steps,easyU(ui));begin({l:{ui},mode:"jump",jump:ui,steps,test:true,hints:false})}
+function startJump(ui){const pool=shuffle(LESSONS.filter(l=>l.ui<ui&&!S.done[l.id]&&!l.review).flatMap(l=>l.words));if(!pool.length)return;const steps=[];for(let i=0;i<JQ;i++){const w=pool[i%pool.length];steps.push({t:pick(kinds(w,"jump")),w})}easyOf(steps,easyU(ui-1));begin({l:{ui},mode:"jump",jump:ui,steps,test:true,hints:false})}
 function castSteps(){L.steps.forEach((s,i)=>{if(!s.ch){const pv=i>0?L.steps[i-1].ch:null;s.ch=pick(LCAST.filter(c=>c!==pv))}})}
 function prep(){castSteps();const s=L.steps[L.i];Object.assign(L,{sel:null,checked:false,res:null,typed:"",note:"",built:[],cmsg:""});
  if(s.t==="mcIs"||s.t==="mcEn"||s.t==="lmc")s.o=opts(s.w);
